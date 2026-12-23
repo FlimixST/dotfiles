@@ -49,6 +49,14 @@ Install **Zig 0.17.1** and the system libraries listed in the [`skoll`](https://
 
 `config/skoll/compositor.kdl` contains my monitor layout (`HDMI-A-1`, `DVI-D-1`, `HDMI-A-2`), autostart apps (`vesktop`, `materialgram`, `opentabletdriver`), audio card profiles, and game rules (`Palworld`, `osu!`). Edit `~/.config/skoll/compositor.kdl` after installation to match your hardware - `skoll` reloads it automatically on save.
 
+## Credits
+
+Design and layout inspiration from:
+
+- [end-4/dots-hyprland](https://github.com/end-4/dots-hyprland)
+- [pctrade/end4-pC](https://github.com/pctrade/end4-pC)
+- [pctrade/end4pC](https://github.com/pctrade/end4pC)
+
 ## License
 
-MIT. See [LICENSE](LICENSE).
+GPL-3.0. See [LICENSE](LICENSE).
