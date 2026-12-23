@@ -8,6 +8,7 @@ XDG_DATA_HOME="${XDG_DATA_HOME:-$HOME/.local/share}"
 PREFIX="/usr/local"
 SRC_DIR="$XDG_DATA_HOME/skoll-dots/src"
 SKIP_DEPS=0
+SKIP_APPS=0
 SKIP_BUILD=0
 SKIP_SESSION=0
 USE_SYMLINK=0
@@ -15,7 +16,7 @@ USE_SYMLINK=0
 SKOLL_REPO="https://github.com/FlimixST/skoll.git"
 HATI_REPO="https://github.com/FlimixST/hati.git"
 
-ARCH_PACKAGES=(
+CORE_PACKAGES=(
     git
     base-devel
     meson
@@ -44,11 +45,68 @@ ARCH_PACKAGES=(
     harfbuzz
     libwebp
     fontconfig
-    wl-clipboard
+)
+
+BASIC_PACKAGES=(
+    bc
+    coreutils
     cliphist
+    cmake
+    curl
+    wget
+    ripgrep
+    jq
+    xdg-user-dirs
+    nautilus
+    ghostty
+    rsync
+    go-yq
+    wl-clipboard
     libnotify
     wireplumber
     brightnessctl
+    pavucontrol
+    fuzzel
+    mpv
+    breeze
+    eza
+    fish
+    matugen
+    starship
+    ttf-jetbrains-mono-nerd
+)
+
+THEME_AUR_PACKAGES=(
+    adw-gtk-theme-git
+    breeze-plus
+    otf-space-grotesk
+    ttf-material-symbols-variable-git
+    ttf-readex-pro
+    ttf-rubik-vf
+    ttf-twemoji
+    bibata-cursor-theme-bin
+)
+
+PERSONAL_PACKAGES=(
+    firefox
+    code
+    opencode
+    nodejs
+    rustup
+    docker
+    github-cli
+    steam
+    gamemode
+    gamescope
+    qbittorrent
+    opentabletdriver
+    tabby-bin
+    throne-bin
+    timeswitch
+    pear-desktop
+    filelight
+    vesktop-bin
+    materialgram-bin
 )
 
 usage() {
@@ -58,8 +116,9 @@ Usage: ./install.sh [options]
 Options:
   --prefix DIR     Install binaries under DIR/bin and libs under DIR/lib (default: /usr/local)
   --src-dir DIR    Directory for skoll and hati checkouts (default: ~/.local/share/skoll-dots/src)
-  --link           Symlink config/hati and config/skoll into ~/.config instead of copying
-  --skip-deps      Skip installing system packages
+  --link           Symlink all entries from config/ into ~/.config instead of copying
+  --skip-deps      Skip installing system packages and fonts/themes
+  --skip-apps      Skip installing personal desktop apps (firefox, steam, vesktop, etc.)
   --skip-build     Skip cloning and building skoll and hati
   --skip-session   Skip installing /usr/share/wayland-sessions/skoll.desktop
   -h, --help       Show this help
@@ -82,6 +141,10 @@ while [[ $# -gt 0 ]]; do
             ;;
         --skip-deps)
             SKIP_DEPS=1
+            shift
+            ;;
+        --skip-apps)
+            SKIP_APPS=1
             shift
             ;;
         --skip-build)
@@ -127,16 +190,23 @@ run_as_target() {
     fi
 }
 
+find_aur_helper() {
+    if command -v paru >/dev/null 2>&1; then
+        echo "paru"
+    elif command -v yay >/dev/null 2>&1; then
+        echo "yay"
+    else
+        echo ""
+    fi
+}
+
 install_deps() {
     if [[ "$SKIP_DEPS" -eq 1 ]]; then
         log "Skipping dependency installation"
         return
     fi
 
-    if command -v pacman >/dev/null 2>&1; then
-        log "Installing Arch/CachyOS packages via pacman"
-        sudo pacman -S --needed --noconfirm "${ARCH_PACKAGES[@]}"
-    else
+    if ! command -v pacman >/dev/null 2>&1; then
         cat <<'EOF'
 [install] Non-Arch distro detected. Install these dependencies manually, then re-run with --skip-deps:
   - zig 0.17.1, git, bash, meson, ninja, pkg-config, ar
@@ -144,9 +214,34 @@ install_deps() {
            egl, gbm, glesv2, lcms2, xcb, xcb-ewmh, xcb-icccm, xcb-composite, xcb-render,
            xcb-res, xcb-xfixes, libinput, libseat, libudev, libliftoff, libdisplay-info, xwayland
   - hati:  libpipewire-0.3, libsystemd (sd-bus), freetype2, harfbuzz, libwebp, fontconfig
-  - shell helpers: wl-clipboard, cliphist, libnotify, wireplumber, brightnessctl
+  - shell/apps: ghostty, fish, starship, eza, fuzzel, mpv, nautilus, matugen,
+                wl-clipboard, cliphist, libnotify, wireplumber, brightnessctl, pavucontrol
 EOF
         exit 1
+    fi
+
+    log "Installing core build/runtime packages via pacman"
+    sudo pacman -S --needed --noconfirm "${CORE_PACKAGES[@]}" "${BASIC_PACKAGES[@]}"
+
+    local aur
+    aur="$(find_aur_helper)"
+
+    if [[ -n "$aur" ]]; then
+        log "Installing fonts and theme packages via $aur"
+        "$aur" -S --needed --noconfirm "${THEME_AUR_PACKAGES[@]}"
+        if [[ "$SKIP_APPS" -eq 0 ]]; then
+            log "Installing personal apps via $aur"
+            "$aur" -S --needed --noconfirm "${PERSONAL_PACKAGES[@]}"
+        else
+            log "Skipping personal apps (--skip-apps)"
+        fi
+    else
+        log "No AUR helper (paru/yay) found; skipping AUR theme/font packages:"
+        printf '  %s\n' "${THEME_AUR_PACKAGES[@]}"
+        if [[ "$SKIP_APPS" -eq 0 ]]; then
+            log "Install paru or yay and re-run to install personal apps:"
+            printf '  %s\n' "${PERSONAL_PACKAGES[@]}"
+        fi
     fi
 }
 
@@ -220,27 +315,27 @@ backup_if_exists() {
 install_configs() {
     mkdir -p "$XDG_CONFIG_HOME"
 
-    local hati_dst="$XDG_CONFIG_HOME/hati"
-    local skoll_dst="$XDG_CONFIG_HOME/skoll"
+    for src in "$REPO_DIR"/config/*; do
+        local name
+        name="$(basename "$src")"
+        local dst="$XDG_CONFIG_HOME/$name"
+        backup_if_exists "$dst"
 
-    backup_if_exists "$hati_dst"
-    backup_if_exists "$skoll_dst"
-
-    if [[ "$USE_SYMLINK" -eq 1 ]]; then
-        log "Symlinking configs into $XDG_CONFIG_HOME"
-        ln -s "$REPO_DIR/config/hati" "$hati_dst"
-        ln -s "$REPO_DIR/config/skoll" "$skoll_dst"
-    else
-        log "Copying configs into $XDG_CONFIG_HOME"
-        cp -a "$REPO_DIR/config/hati" "$hati_dst"
-        cp -a "$REPO_DIR/config/skoll" "$skoll_dst"
-        if [[ "$HOME" != "/home/flimixst" ]]; then
-            sed -i "s|/home/flimixst|$HOME|g" "$skoll_dst/compositor.kdl"
+        if [[ "$USE_SYMLINK" -eq 1 ]]; then
+            log "Symlinking $name -> $dst"
+            ln -s "$src" "$dst"
+        else
+            log "Copying $name -> $dst"
+            cp -a "$src" "$dst"
         fi
+    done
+
+    if [[ "$USE_SYMLINK" -eq 0 && "$HOME" != "/home/flimixst" ]]; then
+        sed -i "s|/home/flimixst|$HOME|g" "$XDG_CONFIG_HOME/skoll/compositor.kdl"
     fi
 
     if [[ -d "$SRC_DIR/hati/types" && "$USE_SYMLINK" -eq 0 ]]; then
-        cat >"$hati_dst/.luaurc" <<EOF
+        cat >"$XDG_CONFIG_HOME/hati/.luaurc" <<EOF
 {
     "languageMode": "strict",
     "aliases": {

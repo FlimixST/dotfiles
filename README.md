@@ -6,9 +6,15 @@ The previous Hyprland + Quickshell setup is preserved on the `legacy` branch.
 
 ## What is included
 
-- `config/hati/` - full Luau desktop shell (top bar with interactive popups, dock, workspace overview with live window previews, media controls, OSD, on-screen keyboard, right sidebar, wallpaper selector, region screenshot/Lens selector, screen corners, Material 3 Expressive theme)
-- `config/skoll/compositor.kdl` - `skoll` compositor configuration (tiling, animations, keybinds, mousebinds, exclusive input for games, window rules, outputs, Vulkan VRAM limits)
-- `install.sh` - automated installer for Arch / CachyOS
+Configs under `config/` (installed into `~/.config/`):
+- `hati/` - full Luau desktop shell (top bar with interactive popups, dock, workspace overview with live window previews, media controls, OSD, on-screen keyboard, right sidebar, wallpaper selector, region screenshot/Lens selector, screen corners, Material 3 Expressive theme)
+- `skoll/compositor.kdl` - `skoll` compositor configuration (tiling, animations, keybinds, mousebinds, exclusive input for games, window rules, outputs, Vulkan VRAM limits)
+- `fish/` - fish shell config (`config.fish`, `auto-skoll.fish` for tty1 autostart)
+- `ghostty/`, `starship.toml`, `fuzzel/`, `mpv/`, `fontconfig/`
+- `matugen/`, `kde-material-you-colors/`, `kdeglobals`, `darklyrc`, `dolphinrc`
+
+Installer and session:
+- `install.sh` - automated installer for Arch / CachyOS (core deps, fonts/themes, personal apps, `skoll` + `hati` builds, all configs, Wayland session)
 - `skoll.desktop` - display manager Wayland session entry
 
 ## Install (Arch / CachyOS)
@@ -20,10 +26,10 @@ cd ~/dotfiles
 ```
 
 `install.sh` will:
-1. Install build and runtime dependencies via `pacman`
+1. Install core build/runtime dependencies, shell utilities, fonts/themes, and personal apps via `pacman` and `paru`/`yay`
 2. Clone and build `skoll` and `hati` in `ReleaseSafe` mode
 3. Install `skoll`, `hati`, and `libskoll_vram_layer.so` into `/usr/local`
-4. Back up existing `~/.config/hati` and `~/.config/skoll` and install the configs
+4. Back up existing entries in `~/.config/` and install everything from `config/`
 5. Install `/usr/share/wayland-sessions/skoll.desktop`
 6. Validate `~/.config/hati/init.luau` with `hati check`
 
@@ -32,7 +38,8 @@ cd ~/dotfiles
 ```sh
 ./install.sh --link                 # symlink configs instead of copying
 ./install.sh --prefix ~/.local      # install binaries into ~/.local/bin
-./install.sh --skip-deps            # skip pacman package install
+./install.sh --skip-apps            # skip personal apps (steam, vesktop, code, etc.)
+./install.sh --skip-deps            # skip pacman/AUR package install
 ./install.sh --skip-build           # install configs only
 ./install.sh --skip-session         # skip /usr/share/wayland-sessions/skoll.desktop
 ```
