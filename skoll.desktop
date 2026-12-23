@@ -1,0 +1,6 @@
+[Desktop Entry]
+Name=skoll
+Comment=Tiling Wayland compositor with hati desktop shell
+Exec=skoll
+Type=Application
+DesktopNames=skoll

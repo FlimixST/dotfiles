@@ -1,0 +1,28 @@
+--!strict
+
+local shell = require("./core")
+local background = require("./panels/background")
+local bar = require("./panels/bar")
+local dock = require("./panels/dock")
+local media_controls = require("./panels/media_controls")
+local osd = require("./panels/osd")
+local osk = require("./panels/osk")
+local overview = require("./panels/overview")
+local region_selector = require("./panels/region_selector")
+local screen_corners = require("./panels/screen_corners")
+local sidebar_right = require("./panels/sidebar_right")
+local wallpaper_selector = require("./panels/wallpaper_selector")
+
+shell.panels.register(background.create(shell))
+shell.panels.register(bar.create(shell))
+shell.panels.register(dock.create(shell))
+shell.panels.register(media_controls.create(shell))
+shell.panels.register(osd.create(shell))
+shell.panels.register(osk.create(shell))
+shell.panels.register(overview.create(shell))
+shell.panels.register(region_selector.create(shell))
+shell.panels.register(screen_corners.create(shell))
+shell.panels.register(sidebar_right.create(shell))
+shell.panels.register(wallpaper_selector.create(shell))
+
+shell.start()

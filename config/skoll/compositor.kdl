@@ -1,0 +1,177 @@
+general gaps=5 workspaces=10 focus-follows-pointer=#true scale="auto"
+
+decorations tearing=#true {
+    border width=1 radius=18 active-color="#49464377" inactive-color="#1d1b1933"
+    shadow enabled=#true color="#00000020" blur=20
+}
+
+animations {
+    window-open-close duration-ms=300 close-duration-ms=150 open-scale=0.8 close-scale=0.8 {
+        curve {
+            p1 0.05 0.7
+            p2 0.1 1.0
+        }
+    }
+    window-geometry duration-ms=300 {
+        curve {
+            p1 0.05 0.7
+            p2 0.1 1.0
+        }
+    }
+    workspace-switch duration-ms=250 style="slide" direction="horizontal" {
+        curve {
+            p1 0.1 1.0
+            p2 0.0 1.0
+        }
+    }
+}
+
+input {
+    keyboard layout="us, ru" options="grp:win_space_toggle, grp:alt_shift_toggle" repeat-delay=250 repeat-rate=35
+    mouse accel-profile="flat" sensitivity=0
+    tablet output="HDMI-A-1" transform=0
+}
+
+cursor name="Bibata-Modern-Classic" size=24
+
+env {
+    XDG_CURRENT_DESKTOP "skoll"
+    ELECTRON_OZONE_PLATFORM_HINT "auto"
+    XDG_DATA_DIRS "/home/flimixst/.local/share/flatpak/exports/share:/var/lib/flatpak/exports/share:/usr/local/share:/usr/share:"
+    QT_QPA_PLATFORM "wayland;xcb"
+    QT_QPA_PLATFORMTHEME "kde"
+    XDG_MENU_PREFIX "plasma-"
+    QTWEBENGINE_CHROMIUM_FLAGS "--disable-gpu"
+}
+
+autostart {
+    "dbus-update-activation-environment --systemd WAYLAND_DISPLAY XDG_CURRENT_DESKTOP"
+    "hati"
+    "wl-paste --type text --watch cliphist store"
+    "wl-paste --type image --watch cliphist store"
+    "vesktop"
+    "materialgram"
+    "systemctl --user start opentabletdriver.service || otd-daemon"
+    "pactl set-card-profile alsa_card.usb-ME6_8888_721_MS_ME6S-00 input:mono-fallback 2>/dev/null; pactl set-card-profile alsa_card.usb-Logitech_G_series_G435_Wireless_Gaming_Headset_202105190004-00 output:analog-stereo 2>/dev/null; amixer sset Master 100% unmute; wpctl set-volume @DEFAULT_AUDIO_SINK@ 1.0; wpctl set-volume @DEFAULT_AUDIO_SOURCE@ 1.0 2>/dev/null; amixer sset Capture 100% cap 2>/dev/null || true"
+}
+
+keybinds {
+    "Super-q" "close-focused-window"
+    "Super-Shift-q" "quit"
+    "Super-Ctrl-r" action="run-command" "pkill -x hati 2>/dev/null; sleep 0.1; exec hati"
+
+    "Super-Return" action="run-command" "ghostty"
+    "Super-e" action="run-command" "nautilus"
+    "Super-w" action="run-command" "firefox"
+    "Super-m" action="run-command" "materialgram"
+    "Ctrl-Super-v" action="run-command" "pavucontrol"
+
+    "Alt_L" action="run-command" "wpctl set-mute @DEFAULT_AUDIO_SOURCE@ toggle" tap=#true
+
+    "Super-f" "fullscreen-focused-window"
+    "Super-Alt-Space" "float-focused-window"
+    "Super-p" "pin"
+
+    "Super-1" action="focus-workspace" 1
+    "Super-2" action="focus-workspace" 2
+    "Super-3" action="focus-workspace" 3
+    "Super-4" action="focus-workspace" 4
+    "Super-5" action="focus-workspace" 5
+    "Super-6" action="focus-workspace" 6
+    "Super-7" action="focus-workspace" 7
+    "Super-8" action="focus-workspace" 8
+    "Super-9" action="focus-workspace" 9
+    "Super-0" action="focus-workspace" 10
+    "Super-Shift-1" action="send-to-workspace" 1
+    "Super-Shift-2" action="send-to-workspace" 2
+    "Super-Shift-3" action="send-to-workspace" 3
+    "Super-Shift-4" action="send-to-workspace" 4
+    "Super-Shift-5" action="send-to-workspace" 5
+    "Super-Shift-6" action="send-to-workspace" 6
+    "Super-Shift-7" action="send-to-workspace" 7
+    "Super-Shift-8" action="send-to-workspace" 8
+    "Super-Shift-9" action="send-to-workspace" 9
+    "Super-Shift-0" action="send-to-workspace" 10
+
+    "XF86AudioRaiseVolume" action="run-command" "wpctl set-volume @DEFAULT_AUDIO_SINK@ 5%+" repeat=#true
+    "XF86AudioLowerVolume" action="run-command" "wpctl set-volume @DEFAULT_AUDIO_SINK@ 5%-" repeat=#true
+    "XF86AudioMute" action="run-command" "wpctl set-mute @DEFAULT_AUDIO_SINK@ toggle"
+    "XF86AudioMicMute" action="run-command" "wpctl set-mute @DEFAULT_AUDIO_SOURCE@ toggle"
+    "XF86MonBrightnessUp" action="run-command" "brightnessctl set 5%+" repeat=#true
+    "XF86MonBrightnessDown" action="run-command" "brightnessctl set 5%-" repeat=#true
+}
+
+mousebinds {
+    "Super-Left" "swap-tile"
+    "Back" "swap-tile"
+    "Super-Right" "resize-tile"
+    "Super-WheelUp" "focus-next-workspace"
+    "Super-WheelDown" "focus-previous-workspace"
+}
+
+exclusive-input {
+    keep-binds "Super-1" "Super-2" "Super-3" "Super-4" "Super-5" "Super-6" "Super-7" "Super-8" "Super-9" "Super-0"
+    app "steam_app_1623730" confine-cursor=#true { }
+    app "osu!" confine-cursor=#true { }
+}
+
+rule floating=#true centered=#true {
+    match-app-id "^xdg-desktop-portal-gtk$" "^(blueberry\\.py|guifetch|.*plasmawindowed.*|kcm_.*|.*bluedevilwizard.*|.*satty.*)$"
+}
+
+rule floating=#true centered=#true size="864x486" {
+    match-app-id "^(pavucontrol|org\\.pulseaudio\\.pavucontrol|nm-connection-editor|Zotero)$"
+}
+
+rule floating=#true centered=#true size="1152x702" {
+    match-app-id "^org\\.freedesktop\\.impl\\.portal\\.desktop\\.kde$"
+}
+
+rule floating=#true centered=#true {
+    match-title "^(Open File|Select a File|Open Folder|Save As|Library|File Upload).*" ".*(wants to save|wants to open)$"
+}
+
+rule floating=#true centered=#true size="1152x702" {
+    match-title "^(Choose wallpaper).*"
+}
+
+rule floating=#true skip-focus=#true {
+    match-app-id "^(plasma-changeicons)$"
+    location x=999999 y=999999
+}
+
+rule {
+    match-title "^(Copying.*Dolphin)$"
+    location x=40 y=80
+}
+
+rule floating=#true pinned=#true size="480x270" {
+    match-title "^([Pp]icture[-\\s]?[Ii]n[-\\s]?[Pp]icture)(.*)$"
+    location x=1402 y=778
+}
+
+rule floating=#true pinned=#true {
+    match-title ".*is sharing (a window|your screen).*"
+}
+
+output "HDMI-A-1" {
+    mode "1920x1080@144"
+    position "0x0"
+    scale "1.0"
+    workspaces 1 2
+}
+
+output "DVI-D-1" {
+    mode "1920x1080@60"
+    position "1920x0"
+    scale "1.0"
+    workspaces 3 4
+}
+
+output "HDMI-A-2" {
+    mode "disable"
+}
+
+vram-limits {
+    app "Palworld" max="4G" policy="spill"
+}
