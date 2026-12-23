@@ -43,6 +43,10 @@ CORE_PACKAGES=(
     libdisplay-info
     xorg-xwayland
     pipewire
+    xdg-desktop-portal
+    xdg-desktop-portal-wlr
+    xdg-desktop-portal-gtk
+    python
     freetype2
     harfbuzz
     libwebp
@@ -360,7 +364,9 @@ install_configs() {
     done
 
     if [[ "$USE_SYMLINK" -eq 0 && "$HOME" != "/home/flimixst" ]]; then
-        sed -i "s|/home/flimixst|$HOME|g" "$XDG_CONFIG_HOME/skoll/compositor.kdl"
+        sed -i "s|/home/flimixst|$HOME|g" \
+            "$XDG_CONFIG_HOME/skoll/compositor.kdl" \
+            "$XDG_CONFIG_HOME/xdg-desktop-portal-wlr/config"
     fi
 
     if [[ -d "$SRC_DIR/hati/types" && "$USE_SYMLINK" -eq 0 ]]; then
