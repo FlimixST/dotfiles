@@ -57,14 +57,11 @@ autostart {
 
 keybinds {
     "Super-q" "close-focused-window"
-    "Super-Shift-q" "quit"
     "Super-Ctrl-r" action="run-command" "pkill -x hati 2>/dev/null; sleep 0.1; exec hati"
 
     "Super-Return" action="run-command" "ghostty"
     "Super-e" action="run-command" "nautilus"
     "Super-w" action="run-command" "firefox"
-    "Super-m" action="run-command" "materialgram"
-    "Ctrl-Super-v" action="run-command" "pavucontrol"
 
     "Super-f" "fullscreen-focused-window"
     "Super-Alt-Space" "float-focused-window"
@@ -80,31 +77,15 @@ keybinds {
     "Super-8" action="focus-workspace" 8
     "Super-9" action="focus-workspace" 9
     "Super-0" action="focus-workspace" 10
-    "Super-Shift-1" action="send-to-workspace" 1
-    "Super-Shift-2" action="send-to-workspace" 2
-    "Super-Shift-3" action="send-to-workspace" 3
-    "Super-Shift-4" action="send-to-workspace" 4
-    "Super-Shift-5" action="send-to-workspace" 5
-    "Super-Shift-6" action="send-to-workspace" 6
-    "Super-Shift-7" action="send-to-workspace" 7
-    "Super-Shift-8" action="send-to-workspace" 8
-    "Super-Shift-9" action="send-to-workspace" 9
-    "Super-Shift-0" action="send-to-workspace" 10
 
-    "XF86AudioRaiseVolume" action="run-command" "wpctl set-volume @DEFAULT_AUDIO_SINK@ 5%+" repeat=#true
-    "XF86AudioLowerVolume" action="run-command" "wpctl set-volume @DEFAULT_AUDIO_SINK@ 5%-" repeat=#true
     "XF86AudioMute" action="run-command" "wpctl set-mute @DEFAULT_AUDIO_SINK@ toggle"
     "XF86AudioMicMute" action="run-command" "wpctl set-mute @DEFAULT_AUDIO_SOURCE@ toggle"
-    "XF86MonBrightnessUp" action="run-command" "brightnessctl set 5%+" repeat=#true
-    "XF86MonBrightnessDown" action="run-command" "brightnessctl set 5%-" repeat=#true
 }
 
 mousebinds {
     "Super-Left" "swap-tile"
     "Back" "swap-tile"
     "Super-Right" "resize-tile"
-    "Super-WheelUp" "focus-next-workspace"
-    "Super-WheelDown" "focus-previous-workspace"
 }
 
 exclusive-input {
