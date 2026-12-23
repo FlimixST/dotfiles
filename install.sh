@@ -199,6 +199,23 @@ find_aur_helper() {
     fi
 }
 
+install_aur_missing() {
+    local aur="$1"
+    shift
+    local missing=()
+    local pkg
+    for pkg in "$@"; do
+        if ! pacman -T "$pkg" >/dev/null 2>&1; then
+            missing+=("$pkg")
+        fi
+    done
+    if [[ ${#missing[@]} -eq 0 ]]; then
+        log "All requested AUR packages already satisfied"
+        return
+    fi
+    "$aur" -S --needed --noconfirm "${missing[@]}"
+}
+
 install_deps() {
     if [[ "$SKIP_DEPS" -eq 1 ]]; then
         log "Skipping dependency installation"
@@ -227,10 +244,10 @@ EOF
 
     if [[ -n "$aur" ]]; then
         log "Installing fonts and theme packages via $aur"
-        "$aur" -S --needed --noconfirm "${THEME_AUR_PACKAGES[@]}"
+        install_aur_missing "$aur" "${THEME_AUR_PACKAGES[@]}"
         if [[ "$SKIP_APPS" -eq 0 ]]; then
             log "Installing personal apps via $aur"
-            "$aur" -S --needed --noconfirm "${PERSONAL_PACKAGES[@]}"
+            install_aur_missing "$aur" "${PERSONAL_PACKAGES[@]}"
         else
             log "Skipping personal apps (--skip-apps)"
         fi
