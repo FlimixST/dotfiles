@@ -123,7 +123,7 @@ local function render_notification_card(
                 label = truncate_utf8(act.label or act.key, 16),
                 variant = "tonal",
                 size = "xs",
-                flex_grow = 1,
+                flex = 1,
                 font = ctx.fonts.medium,
                 on_click = function()
                     notifs.invoke(item.id, act.key)
@@ -458,6 +458,7 @@ function sidebar_right.create(ctx: any)
                             offset_y = 6,
                             color = { 0, 0, 0, math.floor(110 * alpha) },
                         },
+                        cursor = "default",
                         on_click = function() end,
                     }, inner_content)
 
@@ -469,6 +470,7 @@ function sidebar_right.create(ctx: any)
                         padding_top = gap,
                         justify = "start",
                         align = "end",
+                        cursor = "default",
                         on_click = function()
                             shell.states.sidebar_right_open:set(false)
                         end,

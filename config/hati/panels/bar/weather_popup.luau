@@ -78,7 +78,7 @@ local function metric_card(
 )
     return m3e.card({
         variant = "filled",
-        flex_grow = 1,
+        flex = 1,
         height = 56,
         direction = "row",
         padding_left = 8,

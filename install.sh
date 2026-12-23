@@ -15,13 +15,17 @@ USE_SYMLINK=0
 
 SKOLL_REPO="https://github.com/FlimixST/skoll.git"
 HATI_REPO="https://github.com/FlimixST/hati.git"
+MANI_REPO="https://github.com/FlimixST/mani.git"
+RMMD_REPO="https://github.com/FlimixST/rmmd.git"
 
 CORE_PACKAGES=(
     git
     base-devel
+    clang
     meson
     ninja
     pkgconf
+    rust
     zig
     wayland
     wayland-protocols
@@ -225,11 +229,11 @@ install_deps() {
     if ! command -v pacman >/dev/null 2>&1; then
         cat <<'EOF'
 [install] Non-Arch distro detected. Install these dependencies manually, then re-run with --skip-deps:
-  - zig 0.17.1, git, bash, meson, ninja, pkg-config, ar
+  - zig 0.17.1, rust/cargo, clang, git, bash, meson, ninja, pkg-config, ar
   - skoll: wayland-server, wayland-client, wayland-protocols, xkbcommon, pixman-1, libdrm,
            egl, gbm, glesv2, lcms2, xcb, xcb-ewmh, xcb-icccm, xcb-composite, xcb-render,
            xcb-res, xcb-xfixes, libinput, libseat, libudev, libliftoff, libdisplay-info, xwayland
-  - hati:  libpipewire-0.3, libsystemd (sd-bus), freetype2, harfbuzz, libwebp, fontconfig
+  - hati:  wayland-client, xkbcommon, gbm, libdrm, libpipewire-0.3
   - shell/apps: ghostty, fish, starship, eza, fuzzel, mpv, nautilus,
                 wl-clipboard, cliphist, libnotify, wireplumber, brightnessctl, pavucontrol
 EOF
@@ -271,6 +275,16 @@ check_zig() {
     log "Using zig $ver"
 }
 
+check_rust() {
+    if ! command -v cargo >/dev/null 2>&1; then
+        echo "[install] cargo not found in PATH (requires Rust toolchain)" >&2
+        exit 1
+    fi
+    local ver
+    ver="$(rustc --version)"
+    log "Using $ver"
+}
+
 sync_repo() {
     local url="$1"
     local dir="$2"
@@ -291,16 +305,19 @@ build_and_install_binaries() {
     fi
 
     check_zig
+    check_rust
     mkdir -p "$SRC_DIR"
 
     sync_repo "$SKOLL_REPO" "$SRC_DIR/skoll"
+    sync_repo "$RMMD_REPO" "$SRC_DIR/rmmd"
+    sync_repo "$MANI_REPO" "$SRC_DIR/mani"
     sync_repo "$HATI_REPO" "$SRC_DIR/hati"
 
     log "Building skoll (ReleaseSafe)"
     (cd "$SRC_DIR/skoll" && zig build -Doptimize=ReleaseSafe)
 
-    log "Building hati (ReleaseSafe)"
-    (cd "$SRC_DIR/hati" && zig build -Doptimize=ReleaseSafe)
+    log "Building hati (release)"
+    (cd "$SRC_DIR/hati" && cargo build --release)
 
     local bin_dir="$PREFIX/bin"
     local lib_dir="$PREFIX/lib"
@@ -308,7 +325,7 @@ build_and_install_binaries() {
     log "Installing binaries to $bin_dir"
     run_as_target "$bin_dir" mkdir -p "$bin_dir" "$lib_dir"
     run_as_target "$bin_dir" install -Dm755 "$SRC_DIR/skoll/zig-out/bin/skoll" "$bin_dir/skoll"
-    run_as_target "$bin_dir" install -Dm755 "$SRC_DIR/hati/zig-out/bin/hati" "$bin_dir/hati"
+    run_as_target "$bin_dir" install -Dm755 "$SRC_DIR/hati/target/release/hati" "$bin_dir/hati"
 
     if [[ -f "$SRC_DIR/skoll/zig-out/lib/libskoll_vram_layer.so" ]]; then
         run_as_target "$lib_dir" install -Dm755 \

@@ -35,7 +35,7 @@ function clock_popup.spec(): popup_mod.PopupSpec
 
                 day_cards[#day_cards + 1] = m3e.card({
                     variant = if is_today then "filled" else "elevated",
-                    flex_grow = 1,
+                    flex = 1,
                     height = 56,
                     padding = 4,
                     gap = 2,

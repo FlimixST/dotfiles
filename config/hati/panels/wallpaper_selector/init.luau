@@ -777,6 +777,7 @@ function wallpaper_selector.create(ctx: any)
                                 offset_y = 6,
                                 color = { 0, 0, 0, math.floor(110 * c_alpha) },
                             },
+                            cursor = "default",
                             on_click = function() end,
                         }, sort_rows)
                     end
@@ -898,6 +899,7 @@ function wallpaper_selector.create(ctx: any)
                                     offset_y = 4,
                                     color = { 0, 0, 0, math.floor(95 * tb_alpha) },
                                 },
+                                cursor = "default",
                                 on_click = function() end,
                             }, tb_items),
                             ui.box({ opacity = tb_alpha }, {
@@ -995,6 +997,7 @@ function wallpaper_selector.create(ctx: any)
                                 offset_y = 6,
                                 color = { 0, 0, 0, math.floor(110 * c_alpha) },
                             },
+                            cursor = "default",
                             on_click = function() end,
                         }, menu_rows)
                     end
@@ -1024,6 +1027,7 @@ function wallpaper_selector.create(ctx: any)
                             offset_y = 8,
                             color = { 0, 0, 0, math.floor(130 * alpha) },
                         },
+                        cursor = "default",
                         on_click = function()
                             if sort_menu_sig:peek() then
                                 sort_menu_sig:set(false)
@@ -1041,6 +1045,7 @@ function wallpaper_selector.create(ctx: any)
                         padding_top = gap,
                         justify = "start",
                         align = "center",
+                        cursor = "default",
                         on_click = function()
                             if sort_menu_sig:peek() or source_menu_sig:peek() then
                                 sort_menu_sig:set(false)

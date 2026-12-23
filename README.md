@@ -1,6 +1,6 @@
 # dotfiles
 
-Personal Wayland desktop configuration built around [`skoll`](https://github.com/FlimixST/skoll) (tiling Wayland compositor) and [`hati`](https://github.com/FlimixST/hati) (Zig + Luau desktop shell).
+Personal Wayland desktop configuration built around [`skoll`](https://github.com/FlimixST/skoll) (tiling Wayland compositor) and [`hati`](https://github.com/FlimixST/hati) (Rust + Luau desktop shell).
 
 > **Very early stage.** Expect bugs, rough edges, and breaking changes across `skoll`, `hati`, and these configs.
 
@@ -29,7 +29,7 @@ cd ~/dotfiles
 
 `install.sh` will:
 1. Install core build/runtime dependencies, shell utilities, fonts/themes, and personal apps via `pacman` and `paru`/`yay`
-2. Clone and build `skoll` and `hati` in `ReleaseSafe` mode
+2. Clone and build `skoll` (`ReleaseSafe`) and `hati` (`--release`, along with `mani` and `rmmd`)
 3. Install `skoll`, `hati`, and `libskoll_vram_layer.so` into `/usr/local`
 4. Back up existing entries in `~/.config/` and install everything from `config/`
 5. Install `/usr/share/wayland-sessions/skoll.desktop`
@@ -48,7 +48,7 @@ cd ~/dotfiles
 
 ## Other distributions
 
-Install **Zig 0.17.1** and the system libraries listed in the [`skoll`](https://github.com/FlimixST/skoll#requirements) and [`hati`](https://github.com/FlimixST/hati#requirements) READMEs, then run:
+Install **Zig 0.17.1**, **Rust**, `clang`, and the system libraries listed in the [`skoll`](https://github.com/FlimixST/skoll#requirements) and [`hati`](https://github.com/FlimixST/hati#requirements) READMEs, then run:
 
 ```sh
 ./install.sh --skip-deps

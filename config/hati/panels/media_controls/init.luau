@@ -191,6 +191,7 @@ local function render_player_card(
                 offset_y = 6,
                 color = { 0, 0, 0, math.floor(110 * card_alpha) },
             },
+            cursor = "default",
             on_click = function() end,
         }, empty_children)
     end
@@ -521,6 +522,7 @@ local function render_player_card(
             offset_y = 6,
             color = { 0, 0, 0, math.floor(110 * card_alpha) },
         },
+        cursor = "default",
         on_click = function() end,
     }, card_children)
 end
@@ -637,6 +639,7 @@ function media_controls.create(ctx: any)
                         gap = 10,
                         justify = "start",
                         align = "start",
+                        cursor = "default",
                         on_click = function()
                             shell.states.media_controls_open:set(false)
                         end,

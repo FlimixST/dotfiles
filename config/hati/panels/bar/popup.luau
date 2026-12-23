@@ -44,6 +44,7 @@ function popup_mod.create_manager(ctx: any)
     local win_out: string? = nil
     local win_w = 0
     local win_h = 0
+    local card_rect = { x = 0, y = 0, w = 0, h = 0 }
 
     local function cancel_timer(tid: number?): nil
         if tid ~= nil then
@@ -101,9 +102,9 @@ function popup_mod.create_manager(ctx: any)
 
     local function compute_geometry(spec: PopupSpec, out_name: string?, anchor: AnchorBox)
         local sizes = ctx.appearance.sizes:get()
-        local elev = sizes.elevation_margin or 10
-        local bounce_x = 24
-        local bounce_y = 28
+        local elev = math.min(sizes.elevation_margin or 10, 10)
+        local bounce_x = 10
+        local bounce_y = 14
         local card_pad = 10
         local card_w = spec.width + card_pad * 2
         local max_h = spec.max_height or spec.height
@@ -185,6 +186,10 @@ function popup_mod.create_manager(ctx: any)
                 local target_card_h = smooth_inner_h + cur_g.card_pad * 2
                 local cur_w = anim.w(cur_g.card_w, 24)
                 local cur_h = math.max(24, math.floor(target_card_h * sy + 0.5))
+                card_rect.x = (cur_g.total_w - cur_w) * 0.5
+                card_rect.y = 6
+                card_rect.w = cur_w
+                card_rect.h = cur_h
                 local card_r = rounding.large + 5
                 local bg = ctx.color_utils.apply_alpha(colors.ui_popup_background, alpha)
                 local border = ctx.color_utils.apply_alpha(colors.layer0_border, alpha)
@@ -230,13 +235,26 @@ function popup_mod.create_manager(ctx: any)
                 }, card)
             end)
 
-            win:on("move", function()
-                if not popup_hovered then
-                    popup_hovered = true
-                    start_open_sequence()
-                else
-                    close_timer = cancel_timer(close_timer)
-                    destroy_timer = cancel_timer(destroy_timer)
+            win:on("move", function(px: number, py: number)
+                local inside = card_rect.w > 0
+                    and card_rect.h > 0
+                    and px >= card_rect.x
+                    and px <= card_rect.x + card_rect.w
+                    and py >= 0
+                    and py <= card_rect.y + card_rect.h
+                if inside then
+                    if not popup_hovered then
+                        popup_hovered = true
+                        start_open_sequence()
+                    else
+                        close_timer = cancel_timer(close_timer)
+                        destroy_timer = cancel_timer(destroy_timer)
+                    end
+                elseif popup_hovered then
+                    popup_hovered = false
+                    if not target_hovered then
+                        schedule_close()
+                    end
                 end
             end)
 
