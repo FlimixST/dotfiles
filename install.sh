@@ -71,7 +71,6 @@ BASIC_PACKAGES=(
     breeze
     eza
     fish
-    matugen
     starship
     ttf-jetbrains-mono-nerd
 )
@@ -214,7 +213,7 @@ install_deps() {
            egl, gbm, glesv2, lcms2, xcb, xcb-ewmh, xcb-icccm, xcb-composite, xcb-render,
            xcb-res, xcb-xfixes, libinput, libseat, libudev, libliftoff, libdisplay-info, xwayland
   - hati:  libpipewire-0.3, libsystemd (sd-bus), freetype2, harfbuzz, libwebp, fontconfig
-  - shell/apps: ghostty, fish, starship, eza, fuzzel, mpv, nautilus, matugen,
+  - shell/apps: ghostty, fish, starship, eza, fuzzel, mpv, nautilus,
                 wl-clipboard, cliphist, libnotify, wireplumber, brightnessctl, pavucontrol
 EOF
         exit 1

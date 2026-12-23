@@ -11,7 +11,7 @@ Configs under `config/` (installed into `~/.config/`):
 - `skoll/compositor.kdl` - `skoll` compositor configuration (tiling, animations, keybinds, mousebinds, exclusive input for games, window rules, outputs, Vulkan VRAM limits)
 - `fish/` - fish shell config (`config.fish`, `auto-skoll.fish` for tty1 autostart)
 - `ghostty/`, `starship.toml`, `fuzzel/`, `mpv/`, `fontconfig/`
-- `matugen/`, `kde-material-you-colors/`, `kdeglobals`, `darklyrc`, `dolphinrc`
+- `kde-material-you-colors/`, `kdeglobals`, `darklyrc`, `dolphinrc`
 
 Installer and session:
 - `install.sh` - automated installer for Arch / CachyOS (core deps, fonts/themes, personal apps, `skoll` + `hati` builds, all configs, Wayland session)
