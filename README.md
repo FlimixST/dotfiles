@@ -29,7 +29,7 @@ cd ~/dotfiles
 
 `install.sh` will:
 1. Install core build/runtime dependencies, shell utilities, fonts/themes, and personal apps via `pacman` and `paru`/`yay`
-2. Clone and build `skoll` (`ReleaseSafe`) and `hati` (`--release`, along with `mani` and `rmmd`)
+2. Clone and build `skoll` (`ReleaseSafe`) and `hati` (`--release`)
 3. Install `skoll`, `hati`, and `libskoll_vram_layer.so` into `/usr/local`
 4. Back up existing entries in `~/.config/` and install everything from `config/`
 5. Install `/usr/share/wayland-sessions/skoll.desktop`

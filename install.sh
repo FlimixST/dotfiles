@@ -15,8 +15,6 @@ USE_SYMLINK=0
 
 SKOLL_REPO="https://github.com/FlimixST/skoll.git"
 HATI_REPO="https://github.com/FlimixST/hati.git"
-MANI_REPO="https://github.com/FlimixST/mani.git"
-RMMD_REPO="https://github.com/FlimixST/rmmd.git"
 
 CORE_PACKAGES=(
     git
@@ -309,8 +307,6 @@ build_and_install_binaries() {
     mkdir -p "$SRC_DIR"
 
     sync_repo "$SKOLL_REPO" "$SRC_DIR/skoll"
-    sync_repo "$RMMD_REPO" "$SRC_DIR/rmmd"
-    sync_repo "$MANI_REPO" "$SRC_DIR/mani"
     sync_repo "$HATI_REPO" "$SRC_DIR/hati"
 
     log "Building skoll (ReleaseSafe)"
