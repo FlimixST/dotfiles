@@ -66,8 +66,6 @@ keybinds {
     "Super-m" action="run-command" "materialgram"
     "Ctrl-Super-v" action="run-command" "pavucontrol"
 
-    "Alt_L" action="run-command" "wpctl set-mute @DEFAULT_AUDIO_SOURCE@ toggle" tap=#true
-
     "Super-f" "fullscreen-focused-window"
     "Super-Alt-Space" "float-focused-window"
     "Super-p" "pin"
