@@ -714,7 +714,7 @@ function M.create(ctx: any)
                 local cfg = ctx.config.options:peek()
                 local term = if cfg and cfg.apps and cfg.apps.terminal then cfg.apps.terminal else "ghostty"
                 local cmd = (entry.exec or ""):gsub("%%[fFuUdDnNickvm]", "")
-                process.spawn({ term, "-e", "sh", "-c", cmd })
+                process.spawn({ term, "-e", "sh", "-c", cmd }, { detached = true })
             else
                 apps.launch(entry)
             end
@@ -732,21 +732,21 @@ function M.create(ctx: any)
             })
             close_fn()
         elseif r.kind == "file" then
-            process.spawn({ "xdg-open", r.payload })
+            process.spawn({ "xdg-open", r.payload }, { detached = true })
             close_fn()
         elseif r.kind == "command" then
             local cmd = r.payload
             if cmd:sub(1, 4) == "sudo" then
                 local cfg = ctx.config.options:peek()
                 local term = if cfg and cfg.apps and cfg.apps.terminal then cfg.apps.terminal else "ghostty"
-                process.spawn({ term, "-e", "bash", "-c", cmd .. "; exec bash" })
+                process.spawn({ term, "-e", "bash", "-c", cmd .. "; exec bash" }, { detached = true })
             else
-                process.spawn({ "bash", "-c", cmd })
+                process.spawn({ "bash", "-c", cmd }, { detached = true })
             end
             close_fn()
         elseif r.kind == "web" then
             local url = "https://www.google.com/search?q=" .. url_encode(r.payload)
-            process.spawn({ "xdg-open", url })
+            process.spawn({ "xdg-open", url }, { detached = true })
             close_fn()
         elseif r.kind == "action" then
             local act = r.payload

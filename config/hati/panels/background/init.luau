@@ -78,10 +78,20 @@ local function resolve_anim_kind(setting: string): string
 end
 
 local function has_fullscreen_on_output(wm: any, output_name: string): boolean
+    local workspaces = wm.workspaces:get() or {}
+    local active_ws: number? = nil
+    for _, ws in ipairs(workspaces) do
+        if ws.active and ws.output == output_name then
+            active_ws = ws.id
+            break
+        end
+    end
     local windows = wm.windows:get() or {}
     for _, w in ipairs(windows) do
-        if w.fullscreen and (w.output == nil or w.output == "" or w.output == output_name) then
-            return true
+        if w.fullscreen and w.output == output_name then
+            if active_ws == nil or w.workspace == active_ws or w.pinned then
+                return true
+            end
         end
     end
     return false
@@ -373,6 +383,12 @@ function background.create(ctx: any)
                             width = "100%",
                             height = "100%",
                             fit = "cover",
+                        }, {
+                            ui.box({
+                                width = "100%",
+                                height = "100%",
+                                bg = colors.layer0_base,
+                            }),
                         })
                     end
 
