@@ -2,6 +2,8 @@
 
 Personal Wayland desktop configuration built around [`skoll`](https://github.com/FlimixST/skoll) (tiling Wayland compositor) and [`hati`](https://github.com/FlimixST/hati) (Zig + Luau desktop shell).
 
+> **Very early stage.** Expect bugs, rough edges, and breaking changes across `skoll`, `hati`, and these configs.
+
 The previous Hyprland + Quickshell setup is preserved on the `legacy` branch.
 
 ## What is included
