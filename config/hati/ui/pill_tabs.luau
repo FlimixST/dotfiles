@@ -1,6 +1,5 @@
 --!strict
 
-local m3e = require("@hati/m3e")
 local ui = require("@hati/ui")
 
 local fonts = require("../theme/fonts")
@@ -64,7 +63,7 @@ function pill_tabs.bar(props: PillTabsProps): ui.Node
     local alpha = props.alpha
     local count = math.max(1, #props.tabs)
     local tab_w = (props.width - 8) / count
-    local tab_pos = ui.spring(props.key .. "_pos", props.active, m3e.motion.expressive.fast_spatial)
+    local tab_pos = ui.spring(props.key .. "_pos", props.active, { damping = 0.88, stiffness = 420 })
 
     local buttons: { ui.Node } = {}
     for i, item in ipairs(props.tabs) do
