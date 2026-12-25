@@ -56,6 +56,7 @@ local function start_all()
     shell_state.start()
     audio.mixer.start()
     mpris.start()
+    -- TODO(hati): hot-reload drops org.freedesktop.Notifications on D-Bus until notifications.start() re-owns the bus name.
     local notif_ok, notif_err = notifications.start()
     if not notif_ok and notif_err ~= nil then
         print("[hati] notifications start failed: " .. tostring(notif_err))

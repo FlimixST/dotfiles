@@ -135,6 +135,7 @@ local function start(): (() -> ())?
             output = out_name,
             namespace = "hati:screencastPicker",
         }, function(): ui.Node?
+            -- TODO(hati): remove backdrop focus hack once win:on("key") can intercept Tab before focus cycling.
             if not focused_backdrop then
                 focused_backdrop = true
                 ui.focus("scp_backdrop")

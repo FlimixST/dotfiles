@@ -114,7 +114,7 @@ local function start(): (() -> ())?
 
             if not is_open and not motion.visible then
                 if close_timer == nil then
-                    -- time.after requires a positive delay (>= 1ms).
+                    -- TODO(hati): remove 1ms defer once window:delete() is safe inside render().
                     close_timer = time.after(1, function()
                         close_timer = nil
                         if not open_sig:peek() then

@@ -82,6 +82,7 @@ local function compute_window_size(pill_w: number): (number, number)
     return full_w, full_h
 end
 
+-- TODO(hati): replace clipped thick-border rings once DrawCtx supports paths or concave fillets.
 local function draw_ring(dc: ui.DrawCtx, cx: number, cy: number, inner_r: number, col: ui.Color)
     local bw = inner_r + 4
     local outer_r = inner_r + bw
@@ -728,6 +729,7 @@ local function spawn_dock_window(output_name: string?, taskbar: taskbar_mod.Task
         close_preview_now()
     end
 
+    -- TODO(hati): replace manual hit-testing with sub-rect input_region once ui.window supports it.
     win:on("move", function(x: number, y: number)
         local in_bounds = collapsed_sig:peek()
             or (x >= hit_dock_l and x <= hit_dock_r and y >= hit_dock_top)

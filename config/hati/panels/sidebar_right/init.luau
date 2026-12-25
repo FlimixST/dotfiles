@@ -5,8 +5,10 @@ local m3e = require("@hati/m3e")
 local notifications = require("@hati/notifications")
 local state = require("@hati/state")
 local sysinfo = require("@hati/sysinfo")
+local time = require("@hati/time")
 local ui = require("@hati/ui")
 
+local config = require("../../config")
 local store = require("../../lib/store")
 local text = require("../../lib/text")
 local shell_state = require("../../services/shell_state")
@@ -47,8 +49,17 @@ local function render_notification_card(
         })
     end
 
-    local ts = if item.timestamp > 0 then item.timestamp else os.time()
-    local time_str = os.date("%H:%M", ts) :: string
+    -- TODO(hati): remove once Notification.timestamp uses Unix seconds (os.time()) instead of monotonic ms.
+    local ts_sec: number
+    if item.timestamp >= 1e9 and item.timestamp < 1e11 then
+        ts_sec = item.timestamp
+    elseif item.timestamp > 0 then
+        local age_s = math.max(0, math.floor((time.now() - item.timestamp) / 1000))
+        ts_sec = os.time() - age_s
+    else
+        ts_sec = os.time()
+    end
+    local time_str = os.date(config.time.format, ts_sec) :: string
 
     local rows: { ui.Node } = {
         ui.row({
@@ -167,6 +178,7 @@ end
 local function start(): (() -> ())?
     local username = text.truncate_utf8(fs.env("USER") or "user", 18)
     local hostname = text.truncate_utf8(read_hostname(), 18)
+    -- TODO(hati): remove hidden_ids once notifications exposes per-item history removal.
     local hidden_ids: { [number]: boolean } = {}
     local hidden_ver = state.signal(0)
 

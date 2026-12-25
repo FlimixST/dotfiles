@@ -339,7 +339,7 @@ function tray_menu.create(): TrayMenuController
         if not open_now and not anim.visible then
             if closing then
                 close_timer = cancel_timer(close_timer)
-                -- time.after requires a positive delay (>= 1ms).
+                -- TODO(hati): remove 1ms defer once window:hide() is safe inside render().
                 close_timer = time.after(1, hide_now)
             end
             return ui.box({ width = 0, height = 0 })
@@ -529,7 +529,7 @@ function tray_menu.create(): TrayMenuController
         bump()
         resize_and_show()
 
-        -- Arm the spring from closed state on the first rendered frame.
+        -- TODO(hati): remove 16ms launch timer once ui.spring supports an initial value.
         launch_timer = time.after(16, function()
             launch_timer = nil
             if visible_sig:peek() and not closing then

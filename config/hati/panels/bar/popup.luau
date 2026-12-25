@@ -221,7 +221,7 @@ function popup_mod.create_manager(): PopupManager
                     if closing and not is_open and not destroy_scheduled then
                         destroy_scheduled = true
                         destroy_timer = cancel_timer(destroy_timer)
-                        -- time.after requires a positive delay (>= 1ms).
+                        -- TODO(hati): remove 1ms defer once window:delete() is safe inside render().
                         destroy_timer = time.after(1, destroy_window)
                     end
                     return ui.box({ width = cur_g.total_w, height = cur_g.total_h })
@@ -320,7 +320,7 @@ function popup_mod.create_manager(): PopupManager
             created:margin(g.edge_margin, 0, 0, g.left_px)
             win = created
 
-            -- Arm springs from closed state on the first rendered frame.
+            -- TODO(hati): remove 16ms launch timer once ui.spring supports an initial value.
             launch_timer = cancel_timer(launch_timer)
             launch_timer = time.after(16, function()
                 launch_timer = nil

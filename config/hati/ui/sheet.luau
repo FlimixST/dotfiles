@@ -190,14 +190,14 @@ function sheet.controller(opts: SheetWindowOpts): SheetController
                         if destroy_timer ~= nil then
                             time.cancel(destroy_timer)
                         end
-                        -- time.after requires a positive delay (>= 1ms).
+                        -- TODO(hati): remove 1ms defer once window:delete() is safe inside render().
                         destroy_timer = time.after(1, destroy_win)
                     end
                     return nil
                 end
                 return opts.render(w, m, is_open)
             end)
-            -- Arm springs from closed state on the first rendered frame.
+            -- TODO(hati): remove 16ms launch timer once ui.spring supports an initial value.
             launch_timer = time.after(16, function()
                 launch_timer = nil
                 anim_open:set(true)

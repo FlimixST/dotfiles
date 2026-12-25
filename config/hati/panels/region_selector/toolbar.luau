@@ -306,6 +306,7 @@ function toolbar.render_floating(opts: ToolbarOpts): { ui.Node }
         align = "center",
         on_press = function() end,
     }, {
+        -- TODO(hati): switch to m3e.button_group once items support glyph + font.
         ui.row({
             height = tb_h,
             padding_x = 7,
