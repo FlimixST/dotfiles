@@ -50,7 +50,7 @@ function xkb.create(ctx: any)
             }, {
                 ui.text(code, {
                     font = ctx.fonts.medium,
-                    size = ctx.appearance.font_sizes.smallie,
+                    font_size = ctx.appearance.font_sizes.smallie,
                     color = colors.on_layer1,
                 }),
             })

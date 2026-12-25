@@ -42,19 +42,19 @@ local function render_notification_card(
     item: any,
     colors: any
 )
-    local resolved = if type(item.app_icon) == "string" and item.app_icon ~= ""
-        then ctx.icons.resolve(item.app_icon)
+    local resolved = if type(item.icon) == "string" and item.icon ~= ""
+        then ctx.icons.resolve(item.icon)
         else nil
     local icon_node: any
     if resolved ~= nil then
         icon_node = ui.icon(resolved, {
             size = 20,
-            tint = { 255, 255, 255, 255 },
+            color = { 255, 255, 255, 255 },
         })
     else
         icon_node = ui.icon(ctx.icon_pack.get("bell", "broken"), {
             size = 18,
-            tint = colors.on_secondary_container,
+            color = colors.on_secondary_container,
         })
     end
 
@@ -71,19 +71,19 @@ local function render_notification_card(
                 width = 30,
                 height = 30,
                 radius = 15,
-                bg = colors.secondary_container,
+                background = colors.secondary_container,
                 justify = "center",
                 align = "center",
             }, icon_node),
             ui.text(truncate_utf8(item.app_name or "App", 22), {
                 flex = 1,
                 font = ctx.fonts.medium,
-                size = 13,
+                font_size = 13,
                 color = colors.on_surface_variant,
             }),
             ui.text(time_str, {
                 font = ctx.fonts.numbers,
-                size = 12,
+                font_size = 12,
                 color = colors.subtext,
             }),
             m3e.icon_button({
@@ -102,14 +102,14 @@ local function render_notification_card(
     if type(item.summary) == "string" and item.summary ~= "" then
         rows[#rows + 1] = ui.text(truncate_utf8(item.summary, 42), {
             font = ctx.fonts.bold,
-            size = 14,
+            font_size = 14,
             color = colors.on_surface,
         })
     end
     if type(item.body) == "string" and item.body ~= "" then
         rows[#rows + 1] = ui.text(truncate_utf8(item.body, 88), {
             font = ctx.fonts.main,
-            size = 13,
+            font_size = 13,
             color = colors.on_surface_variant,
         })
     end
@@ -255,13 +255,13 @@ function sidebar_right.create(ctx: any)
                             width = 48,
                             height = 48,
                             radius = 999,
-                            bg = colors.primary_container,
+                            background = colors.primary_container,
                             justify = "center",
                             align = "center",
                         }, {
                             ui.icon(shell.icon_pack.get("user-rounded", "broken"), {
                                 size = 24,
-                                tint = colors.on_primary_container,
+                                color = colors.on_primary_container,
                             }),
                         })
                     end
@@ -285,7 +285,7 @@ function sidebar_right.create(ctx: any)
                             width = sheet_w - 20,
                             height = 92,
                             radius = rounding.normal,
-                            bg = ui.with_alpha(colors.layer0_base, 0.65),
+                            background = ui.with_alpha(colors.layer0_base, 0.65),
                         })
                     end
 
@@ -300,12 +300,12 @@ function sidebar_right.create(ctx: any)
                         ui.column({ flex = 1, justify = "center", gap = 3 }, {
                             ui.text(truncate_utf8(display_name .. "@" .. hostname, 22), {
                                 font = shell.fonts.bold,
-                                size = 16,
+                                font_size = 16,
                                 color = colors.on_layer0,
                             }),
                             ui.text(shell.tr("Up") .. " - " .. uptime, {
                                 font = shell.fonts.main,
-                                size = 12,
+                                font_size = 12,
                                 color = colors.subtext,
                             }),
                         }),
@@ -315,7 +315,7 @@ function sidebar_right.create(ctx: any)
                         width = "100%",
                         height = 92,
                         radius = rounding.normal,
-                        bg = colors.layer1,
+                        background = colors.layer1,
                         clip = true,
                     }, header_layers)
 
@@ -342,16 +342,16 @@ function sidebar_right.create(ctx: any)
                                     left = 0,
                                     top = 0,
                                     size = 76,
-                                    tint = colors.secondary_container,
+                                    color = colors.secondary_container,
                                 }),
                                 ui.icon(shell.icon_pack.get("bell", "broken"), {
                                     size = 32,
-                                    tint = colors.on_secondary_container,
+                                    color = colors.on_secondary_container,
                                 }),
                             }),
                             ui.text(shell.tr("Nothing"), {
                                 font = shell.fonts.medium,
-                                size = 14,
+                                font_size = 14,
                                 color = colors.on_surface_variant,
                             }),
                         })
@@ -391,13 +391,13 @@ function sidebar_right.create(ctx: any)
                             height = 36,
                             padding = 0,
                             radius = 18,
-                            bg = colors.layer2,
+                            background = colors.layer2,
                             justify = "center",
                             align = "center",
                         }, {
                             ui.text(tostring(#items) .. " " .. shell.tr("notifications"), {
                                 font = shell.fonts.main,
-                                size = 14,
+                                font_size = 14,
                                 color = colors.on_layer1,
                             }),
                         }),
@@ -421,7 +421,7 @@ function sidebar_right.create(ctx: any)
                         padding = 6,
                         gap = 6,
                         radius = rounding.normal,
-                        bg = colors.layer1,
+                        background = colors.layer1,
                     }, {
                         list_area,
                         status_row,
@@ -447,7 +447,7 @@ function sidebar_right.create(ctx: any)
                         height = cur_h,
                         padding = 10,
                         radius = sheet_r,
-                        bg = shell.color_utils.apply_alpha(colors.ui_background, alpha),
+                        background = shell.color_utils.apply_alpha(colors.ui_background, alpha),
                         border_width = 1,
                         border_color = shell.color_utils.apply_alpha(colors.layer0_border, alpha * 0.25),
                         clip = true,

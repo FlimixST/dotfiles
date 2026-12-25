@@ -400,7 +400,7 @@ local function tb_icon_btn(
         width = 36,
         height = 36,
         radius = 18,
-        bg = bg,
+        background = bg,
         justify = "center",
         align = "center",
         cursor = if disabled then "default" else "pointer",
@@ -950,18 +950,18 @@ function region_selector.create(ctx: any)
                                 padding_x = 16,
                                 gap = 8,
                                 radius = 18,
-                                bg = shell.color_utils.apply_alpha(colors.layer0_base, 0.9),
+                                background = shell.color_utils.apply_alpha(colors.layer0_base, 0.9),
                                 border_width = 1,
                                 border_color = colors.layer0_border,
                                 align = "center",
                             }, {
                                 ui.icon(shell.icon_pack.get("crop", "broken"), {
                                     size = 17,
-                                    tint = colors.primary,
+                                    color = colors.primary,
                                 }),
                                 ui.text("Drag to select an area   -   Enter: whole screen   -   Esc: cancel", {
                                     font = shell.fonts.medium,
-                                    size = 13,
+                                    font_size = 13,
                                     color = colors.on_layer0,
                                 }),
                             }),
@@ -977,7 +977,7 @@ function region_selector.create(ctx: any)
                             height = 24,
                             padding_x = 9,
                             radius = 8,
-                            bg = shell.color_utils.apply_alpha(colors.layer0_base, 0.9),
+                            background = shell.color_utils.apply_alpha(colors.layer0_base, 0.9),
                             border_width = 1,
                             border_color = colors.layer0_border,
                             justify = "center",
@@ -985,7 +985,7 @@ function region_selector.create(ctx: any)
                         }, {
                             ui.text(string.format("%d x %d", math.floor(sw + 0.5), math.floor(sh + 0.5)), {
                                 font = shell.fonts.numbers,
-                                size = 12,
+                                font_size = 12,
                                 color = colors.on_layer0,
                             }),
                         })
@@ -1001,14 +1001,14 @@ function region_selector.create(ctx: any)
                             height = 36,
                             padding_x = 10,
                             radius = 8,
-                            bg = shell.color_utils.apply_alpha(colors.layer0_base, 0.88),
+                            background = shell.color_utils.apply_alpha(colors.layer0_base, 0.88),
                             border_width = 2,
                             border_color = pal.rgba,
                             justify = "center",
                         }, {
                             ui.text(if tbuf ~= "" then tbuf .. "|" else "Type text (Enter)...", {
                                 font = shell.fonts.bold,
-                                size = 15,
+                                font_size = 15,
                                 color = if tbuf ~= "" then pal.rgba else colors.subtext,
                             }),
                         })
@@ -1053,7 +1053,7 @@ function region_selector.create(ctx: any)
                                 width = 1,
                                 height = 22,
                                 margin_x = 5,
-                                bg = colors.layer0_border,
+                                background = colors.layer0_border,
                             })
                             cursor_x += 13
                         end
@@ -1088,7 +1088,7 @@ function region_selector.create(ctx: any)
                             padding_x = 8,
                             gap = 2,
                             radius = 26,
-                            bg = colors.layer0_base,
+                            background = colors.layer0_base,
                             border_width = 1,
                             border_color = colors.layer0_border,
                             align = "center",
@@ -1123,7 +1123,7 @@ function region_selector.create(ctx: any)
                                 width = tip_w,
                                 height = tip_h,
                                 radius = 10,
-                                bg = tip_bg,
+                                background = tip_bg,
                                 justify = "center",
                                 align = "center",
                                 shadow = {
@@ -1134,7 +1134,7 @@ function region_selector.create(ctx: any)
                             }, {
                                 ui.text(hovered_tip, {
                                     font = shell.fonts.medium,
-                                    size = 12,
+                                    font_size = 12,
                                     color = tip_fg,
                                 }),
                             })
@@ -1144,7 +1144,7 @@ function region_selector.create(ctx: any)
                                 top = arrow_y,
                                 width = arrow_w,
                                 height = arrow_h,
-                                tint = tip_bg,
+                                color = tip_bg,
                             })
                         end
 
@@ -1167,7 +1167,7 @@ function region_selector.create(ctx: any)
                                         width = if sel_c then 20 else 15,
                                         height = if sel_c then 20 else 15,
                                         radius = 10,
-                                        bg = pal.rgba,
+                                        background = pal.rgba,
                                         border_width = if sel_c then 2 else 1,
                                         border_color = if sel_c then colors.primary else colors.layer0_border,
                                     }),
@@ -1178,7 +1178,7 @@ function region_selector.create(ctx: any)
                                 width = 1,
                                 height = 18,
                                 margin_x = 4,
-                                bg = colors.layer0_border,
+                                background = colors.layer0_border,
                             })
 
                             for i, dot in ipairs(SIZE_DOTS) do
@@ -1188,7 +1188,7 @@ function region_selector.create(ctx: any)
                                     width = 24,
                                     height = 24,
                                     radius = 12,
-                                    bg = if sel_s then colors.primary_container else nil,
+                                    background = if sel_s then colors.primary_container else nil,
                                     justify = "center",
                                     align = "center",
                                     cursor = "pointer",
@@ -1200,7 +1200,7 @@ function region_selector.create(ctx: any)
                                         width = dot,
                                         height = dot,
                                         radius = dot * 0.5,
-                                        bg = if sel_s then colors.on_primary_container else colors.on_layer0,
+                                        background = if sel_s then colors.on_primary_container else colors.on_layer0,
                                     }),
                                 })
                             end
@@ -1223,7 +1223,7 @@ function region_selector.create(ctx: any)
                                 padding_x = 10,
                                 gap = 5,
                                 radius = 19,
-                                bg = colors.layer0_base,
+                                background = colors.layer0_base,
                                 border_width = 1,
                                 border_color = colors.layer0_border,
                                 align = "center",

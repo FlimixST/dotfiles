@@ -5,7 +5,7 @@ local sysinfo = require("@hati/sysinfo")
 export type ResourcesSnapshot = sysinfo.SysSnapshot
 
 local resources = {
-    data = sysinfo.snapshot,
+    data = sysinfo.state,
 }
 
 function resources.format_gb(gb: number): string
@@ -29,7 +29,7 @@ end
 
 function resources.start()
     sysinfo.set_interval(1500)
-    sysinfo.snapshot:peek()
+    sysinfo.state:peek()
 end
 
 function resources.stop()

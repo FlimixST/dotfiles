@@ -83,7 +83,7 @@ local function skeleton_tile(
         width = w,
         height = h,
         radius = radius,
-        bg = mix_col,
+        background = mix_col,
         justify = "center",
         align = "center",
     }, {
@@ -92,7 +92,7 @@ local function skeleton_tile(
             size = 34,
             contained = true,
             color = accent_col,
-            container_color = container_col,
+            background = container_col,
         }),
     })
 end
@@ -232,7 +232,7 @@ function wallpaper_selector.create(ctx: any)
                     anchor = { "top", "bottom", "left", "right" },
                     exclusive_zone = 0,
                     keyboard = "on_demand",
-                    bg = { 0, 0, 0, 0 },
+                    background = { 0, 0, 0, 0 },
                     namespace = "hati:wallpaperSelector",
                 }, function()
                     local is_open = open_sig:get()
@@ -309,7 +309,7 @@ function wallpaper_selector.create(ctx: any)
                                 height = 34,
                                 padding_x = 12,
                                 radius = 17,
-                                bg = if dbg ~= nil then fade(dbg) else nil,
+                                background = if dbg ~= nil then fade(dbg) else nil,
                                 align = "center",
                                 gap = 6,
                                 cursor = "pointer",
@@ -320,11 +320,11 @@ function wallpaper_selector.create(ctx: any)
                             }, {
                                 ui.icon(shell.icon_pack.get(qd.icon, "broken"), {
                                     size = 16,
-                                    tint = fade(dfg),
+                                    color = fade(dfg),
                                 }),
                                 ui.text(qd.name, {
                                     font = shell.fonts.medium,
-                                    size = 13,
+                                    font_size = 13,
                                     color = fade(dfg),
                                 }),
                             })
@@ -333,7 +333,7 @@ function wallpaper_selector.create(ctx: any)
                             padding = 4,
                             gap = 2,
                             radius = 999,
-                            bg = fade(colors.layer2),
+                            background = fade(colors.layer2),
                             align = "center",
                         }, dir_btns)
                     elseif src == "wallhaven" or src == "blapples" or src == "naive" then
@@ -348,7 +348,7 @@ function wallpaper_selector.create(ctx: any)
                                 width = 24,
                                 height = 24,
                                 radius = 12,
-                                bg = shell.color_utils.apply_alpha(sw.rgb, c_alpha),
+                                background = shell.color_utils.apply_alpha(sw.rgb, c_alpha),
                                 border_width = if selected then 2 else 0,
                                 border_color = if selected then fade(colors.on_surface) else nil,
                                 justify = "center",
@@ -362,7 +362,7 @@ function wallpaper_selector.create(ctx: any)
                             }, if sw.hex == "" then {
                                 ui.icon(shell.icon_pack.get("palette", "broken"), {
                                     size = 14,
-                                    tint = fade(colors.layer0_base),
+                                    color = fade(colors.layer0_base),
                                 }),
                             } else nil)
                         end
@@ -371,7 +371,7 @@ function wallpaper_selector.create(ctx: any)
                             padding_y = 6,
                             gap = 6,
                             radius = 999,
-                            bg = fade(colors.layer2),
+                            background = fade(colors.layer2),
                             align = "center",
                         }, swatches)
                     else
@@ -390,7 +390,7 @@ function wallpaper_selector.create(ctx: any)
                         height = 36,
                         padding_x = 12,
                         radius = 18,
-                        bg = fade(combo_bg),
+                        background = fade(combo_bg),
                         align = "center",
                         justify = "space_between",
                         cursor = "pointer",
@@ -401,12 +401,12 @@ function wallpaper_selector.create(ctx: any)
                     }, {
                         ui.text(source_label(src), {
                             font = shell.fonts.medium,
-                            size = 13,
+                            font_size = 13,
                             color = fade(combo_fg),
                         }),
                         ui.icon(shell.icon_pack.get(if source_open then "alt-arrow-up" else "alt-arrow-down", "broken"), {
                             size = 15,
-                            tint = fade(combo_fg),
+                            color = fade(combo_fg),
                         }),
                     })
 
@@ -430,16 +430,16 @@ function wallpaper_selector.create(ctx: any)
                                     left = 0,
                                     top = 0,
                                     size = 36,
-                                    tint = fade(colors.secondary_container),
+                                    color = fade(colors.secondary_container),
                                 }),
                                 ui.icon(shell.icon_pack.get("gallery", "broken"), {
                                     size = 18,
-                                    tint = fade(colors.on_secondary_container),
+                                    color = fade(colors.on_secondary_container),
                                 }),
                             }),
                             ui.text(shell.tr("Wallpaper Selector"), {
                                 font = shell.fonts.bold,
-                                size = 17,
+                                font_size = 17,
                                 color = fade(colors.on_surface),
                             }),
                         }),
@@ -474,7 +474,7 @@ function wallpaper_selector.create(ctx: any)
                                     height = cell_h,
                                     padding = 6,
                                     radius = rounding.normal,
-                                    bg = fade(colors.layer2),
+                                    background = fade(colors.layer2),
                                     align = "center",
                                 }, {
                                     ui.stack({
@@ -516,11 +516,11 @@ function wallpaper_selector.create(ctx: any)
                         }, {
                             ui.icon(shell.icon_pack.get("gallery", "broken"), {
                                 size = 38,
-                                tint = fade(colors.subtext),
+                                color = fade(colors.subtext),
                             }),
                             ui.text("No wallpapers found", {
                                 font = shell.fonts.medium,
-                                size = 14,
+                                font_size = 14,
                                 color = fade(colors.subtext),
                             }),
                         })
@@ -554,18 +554,18 @@ function wallpaper_selector.create(ctx: any)
                                             width = img_w,
                                             height = img_h,
                                             radius = rounding.small,
-                                            bg = fade(colors.layer1),
+                                            background = fade(colors.layer1),
                                             justify = "center",
                                             align = "center",
                                             gap = 6,
                                         }, {
                                             ui.icon(shell.icon_pack.get("folder-2", "broken"), {
                                                 size = 44,
-                                                tint = fade(colors.primary),
+                                                color = fade(colors.primary),
                                             }),
                                             ui.text(truncate_utf8(item.name, 22), {
                                                 font = shell.fonts.main,
-                                                size = 12,
+                                                font_size = 12,
                                                 color = fade(label_col),
                                             }),
                                         })
@@ -609,13 +609,13 @@ function wallpaper_selector.create(ctx: any)
                                                 width = 24,
                                                 height = 24,
                                                 radius = 12,
-                                                bg = fade(colors.primary),
+                                                background = fade(colors.primary),
                                                 justify = "center",
                                                 align = "center",
                                             }, {
                                                 ui.icon(shell.icon_pack.get("check-circle", "broken"), {
                                                     size = 15,
-                                                    tint = fade(colors.on_primary),
+                                                    color = fade(colors.on_primary),
                                                 }),
                                             })
                                         elseif is_dl then
@@ -626,7 +626,7 @@ function wallpaper_selector.create(ctx: any)
                                                 width = img_w,
                                                 height = img_h,
                                                 radius = rounding.small,
-                                                bg = shell.color_utils.apply_alpha(colors.layer0_base, c_alpha * 0.65),
+                                                background = shell.color_utils.apply_alpha(colors.layer0_base, c_alpha * 0.65),
                                                 justify = "center",
                                                 align = "center",
                                             }, {
@@ -638,7 +638,7 @@ function wallpaper_selector.create(ctx: any)
                                                     }),
                                                     ui.text("Downloading...", {
                                                         font = shell.fonts.medium,
-                                                        size = 12,
+                                                        font_size = 12,
                                                         color = colors.on_surface,
                                                     }),
                                                 }),
@@ -659,7 +659,7 @@ function wallpaper_selector.create(ctx: any)
                                         height = cell_h,
                                         padding = 6,
                                         radius = rounding.normal,
-                                        bg = fade(card_bg),
+                                        background = fade(card_bg),
                                         border_width = if is_current or is_selected then 2 else 0,
                                         border_color = if is_current or is_selected then fade(colors.primary) else nil,
                                         align = "center",
@@ -713,7 +713,7 @@ function wallpaper_selector.create(ctx: any)
                         local sort_rows: { any } = {
                             ui.text("Sort wallpapers", {
                                 font = shell.fonts.medium,
-                                size = 12,
+                                font_size = 12,
                                 color = fade(colors.subtext),
                                 margin_left = 10,
                                 margin_top = 4,
@@ -735,7 +735,7 @@ function wallpaper_selector.create(ctx: any)
                                 height = 32,
                                 padding_x = 10,
                                 radius = rounding.small,
-                                bg = if obg ~= nil then fade(obg) else nil,
+                                background = if obg ~= nil then fade(obg) else nil,
                                 align = "center",
                                 gap = 8,
                                 cursor = "pointer",
@@ -746,17 +746,17 @@ function wallpaper_selector.create(ctx: any)
                             }, {
                                 ui.icon(shell.icon_pack.get(opt.icon, "broken"), {
                                     size = 16,
-                                    tint = fade(ofg),
+                                    color = fade(ofg),
                                 }),
                                 ui.text(opt.label, {
                                     flex = 1,
                                     font = shell.fonts.main,
-                                    size = 13,
+                                    font_size = 13,
                                     color = fade(ofg),
                                 }),
                                 if active then ui.icon(shell.icon_pack.get("check-circle", "broken"), {
                                     size = 15,
-                                    tint = fade(colors.primary),
+                                    color = fade(colors.primary),
                                 }) else nil,
                             })
                         end
@@ -769,7 +769,7 @@ function wallpaper_selector.create(ctx: any)
                             padding = 8,
                             gap = 3,
                             radius = rounding.normal,
-                            bg = fade(colors.layer2),
+                            background = fade(colors.layer2),
                             border_width = 1,
                             border_color = fade(colors.layer0_border),
                             shadow = {
@@ -801,7 +801,7 @@ function wallpaper_selector.create(ctx: any)
                             radius = 18,
                             padding_x = 12,
                             gap = 8,
-                            bg = colors.layer2,
+                            background = colors.layer2,
                             opacity = tb_alpha,
                             font = shell.fonts.main,
                             font_size = 13,
@@ -864,7 +864,7 @@ function wallpaper_selector.create(ctx: any)
                             end)
                             tb_items[#tb_items + 1] = ui.text(tostring(wp.online_page:get()), {
                                 font = shell.fonts.numbers,
-                                size = 13,
+                                font_size = 13,
                                 color = tbfade(colors.on_surface_variant),
                                 margin_x = 4,
                             })
@@ -890,7 +890,7 @@ function wallpaper_selector.create(ctx: any)
                                 padding = 5,
                                 gap = 4,
                                 radius = 999,
-                                bg = tbfade(colors.layer1),
+                                background = tbfade(colors.layer1),
                                 border_width = 1,
                                 border_color = tbfade(colors.layer0_border),
                                 align = "center",
@@ -905,7 +905,7 @@ function wallpaper_selector.create(ctx: any)
                             ui.box({ opacity = tb_alpha }, {
                                 m3e.fab({
                                     key = "ws_fab_close",
-                                    size = "small",
+                                    size = "s",
                                     variant = "primary",
                                     icon = shell.icon_pack.get("close-circle", "broken"),
                                     on_click = function()
@@ -928,7 +928,7 @@ function wallpaper_selector.create(ctx: any)
                             width = sheet_w - 16,
                             height = sheet_h - 16,
                             radius = sheet_r - 4,
-                            bg = fade(colors.layer1),
+                            background = fade(colors.layer1),
                             margin_top = -shift_px,
                             clip = true,
                         }, {
@@ -954,7 +954,7 @@ function wallpaper_selector.create(ctx: any)
                                 height = 34,
                                 padding_x = 12,
                                 radius = rounding.small,
-                                bg = if mbg ~= nil then fade(mbg) else nil,
+                                background = if mbg ~= nil then fade(mbg) else nil,
                                 align = "center",
                                 justify = "space_between",
                                 cursor = "pointer",
@@ -971,12 +971,12 @@ function wallpaper_selector.create(ctx: any)
                             }, {
                                 ui.text(sopt.label, {
                                     font = shell.fonts.medium,
-                                    size = 13,
+                                    font_size = 13,
                                     color = fade(mfg),
                                 }),
                                 if active then ui.icon(shell.icon_pack.get("check-circle", "broken"), {
                                     size = 15,
-                                    tint = fade(colors.primary),
+                                    color = fade(colors.primary),
                                 }) else nil,
                             })
                         end
@@ -989,7 +989,7 @@ function wallpaper_selector.create(ctx: any)
                             padding = 6,
                             gap = 2,
                             radius = rounding.normal,
-                            bg = fade(colors.layer2),
+                            background = fade(colors.layer2),
                             border_width = 1,
                             border_color = fade(colors.layer0_border),
                             shadow = {
@@ -1016,7 +1016,7 @@ function wallpaper_selector.create(ctx: any)
                         height = cur_h,
                         padding = 8,
                         radius = sheet_r,
-                        bg = shell.color_utils.apply_alpha(colors.ui_background, alpha),
+                        background = shell.color_utils.apply_alpha(colors.ui_background, alpha),
                         border_width = 1,
                         border_color = shell.color_utils.apply_alpha(colors.layer0_border, alpha * 0.45),
                         clip = true,

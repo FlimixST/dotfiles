@@ -28,11 +28,11 @@ local function shaped_symbol(
             left = 0,
             top = 0,
             size = box_size,
-            tint = shape_col,
+            color = shape_col,
         }),
         ui.icon(icon_svg, {
             size = icon_size,
-            tint = symbol_col,
+            color = symbol_col,
         }),
     })
 end
@@ -48,18 +48,18 @@ local function sun_chip(
         height = 28,
         padding_x = 10,
         radius = 999,
-        bg = bg,
+        background = bg,
         align = "center",
         justify = "center",
         gap = 5,
     }, {
         ui.icon(icon_svg, {
             size = 15,
-            tint = fg,
+            color = fg,
         }),
         ui.text(label, {
             font = ctx.fonts.medium,
-            size = ctx.appearance.font_sizes.smaller,
+            font_size = ctx.appearance.font_sizes.smaller,
             color = fg,
         }),
     })
@@ -93,12 +93,12 @@ local function metric_card(
         }, {
             ui.text(value, {
                 font = ctx.fonts.bold,
-                size = ctx.appearance.font_sizes.small,
+                font_size = ctx.appearance.font_sizes.small,
                 color = val_col,
             }),
             ui.text(title, {
                 font = ctx.fonts.main,
-                size = ctx.appearance.font_sizes.smaller,
+                font_size = ctx.appearance.font_sizes.smaller,
                 margin_top = -2,
                 color = sub_col,
             }),
@@ -132,17 +132,17 @@ function weather_popup.spec(): popup_mod.PopupSpec
                 ui.row({ align = "center", gap = 4 }, {
                     ui.icon(bar_icons.location, {
                         size = 15,
-                        tint = on_pc,
+                        color = on_pc,
                     }),
                     ui.text(city_text, {
                         font = ctx.fonts.bold,
-                        size = ctx.appearance.font_sizes.normal,
+                        font_size = ctx.appearance.font_sizes.normal,
                         color = on_pc,
                     }),
                 }),
                 ui.text(w.temp, {
                     font = ctx.fonts.medium,
-                    size = 52,
+                    font_size = 52,
                     margin_top = -2,
                     color = on_pc,
                 }),
@@ -151,7 +151,7 @@ function weather_popup.spec(): popup_mod.PopupSpec
             if w.description ~= "" then
                 hero_left_items[#hero_left_items + 1] = ui.text(w.description, {
                     font = ctx.fonts.medium,
-                    size = ctx.appearance.font_sizes.small,
+                    font_size = ctx.appearance.font_sizes.small,
                     margin_top = -4,
                     color = on_pc,
                 })
@@ -159,7 +159,7 @@ function weather_popup.spec(): popup_mod.PopupSpec
             if feels_text ~= "" then
                 hero_left_items[#hero_left_items + 1] = ui.text(feels_text, {
                     font = ctx.fonts.main,
-                    size = ctx.appearance.font_sizes.smaller,
+                    font_size = ctx.appearance.font_sizes.smaller,
                     color = on_pc_dim,
                 })
             end
@@ -168,8 +168,8 @@ function weather_popup.spec(): popup_mod.PopupSpec
                 width = "100%",
                 height = 196,
                 padding = 16,
-                radii = { rounding.large, rounding.large, rounding.small, rounding.small },
-                bg = colors.primary_container,
+                radius = { rounding.large, rounding.large, rounding.small, rounding.small },
+                background = colors.primary_container,
                 justify = "space_between",
             }, {
                 ui.row({

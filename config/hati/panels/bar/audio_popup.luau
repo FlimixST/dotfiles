@@ -111,7 +111,7 @@ function audio_popup.create()
             }, {
                 ui.text(if muted then ctx.tr("Muted") else (tostring(vol) .. "%"), {
                     font = ctx.fonts.numbers,
-                    size = 14,
+                    font_size = 14,
                     color = if muted then colors.outline else colors.on_surface_variant,
                 }),
             }),
@@ -148,7 +148,7 @@ function audio_popup.create()
         if is_def then
             right_indicator = ui.icon(bar_icons.check_circle, {
                 size = 20,
-                tint = fade(colors.primary),
+                color = fade(colors.primary),
             })
         else
             right_indicator = ui.box({
@@ -189,25 +189,25 @@ function audio_popup.create()
                 width = icon_w,
                 height = 42,
                 radius = 21,
-                bg = fade(icon_bg),
+                background = fade(icon_bg),
                 justify = "center",
                 align = "center",
             }, {
                 ui.icon(icon_svg, {
                     size = 20,
-                    tint = fade(icon_fg),
+                    color = fade(icon_fg),
                 }),
             }),
             ui.column({ flex = 1, justify = "center", gap = 2 }, {
                 ui.text(truncate_utf8(dev.title, 20), {
                     font = ctx.fonts.medium,
-                    size = 16,
+                    font_size = 16,
                     color = fade(colors.on_surface),
                 }),
                 if dev.sub ~= ""
                     then ui.text(dev.sub, {
                         font = ctx.fonts.main,
-                        size = 13,
+                        font_size = 13,
                         color = fade(colors.on_surface_variant),
                     })
                     else nil,
@@ -251,7 +251,7 @@ function audio_popup.create()
         return ui.column({
             width = "100%",
             radius = 22,
-            bg = fade(card_bg),
+            background = fade(card_bg),
             clip = true,
         }, children)
     end
@@ -262,17 +262,17 @@ function audio_popup.create()
         end
 
         local app_key = "am_app_" .. tostring(app_item.id)
-        local resolved_icon = if app_item.icon_name ~= "" then ctx.icons.resolve(app_item.icon_name) else nil
+        local resolved_icon = if app_item.icon ~= "" then ctx.icons.resolve(app_item.icon) else nil
         local icon_node: any
         if resolved_icon ~= nil then
             icon_node = ui.icon(resolved_icon, {
                 size = 24,
-                tint = { 255, 255, 255, math.floor(255 * alpha) },
+                color = { 255, 255, 255, math.floor(255 * alpha) },
             })
         else
             icon_node = ui.icon(bar_icons.volume_high, {
                 size = 20,
-                tint = fade(colors.on_secondary_container),
+                color = fade(colors.on_secondary_container),
             })
         end
 
@@ -285,7 +285,7 @@ function audio_popup.create()
             width = "100%",
             padding_bottom = 6,
             radius = 22,
-            bg = fade(colors.layer2_base),
+            background = fade(colors.layer2_base),
         }, {
             ui.row({
                 width = "100%",
@@ -298,19 +298,19 @@ function audio_popup.create()
                     width = 42,
                     height = 42,
                     radius = 21,
-                    bg = fade(colors.secondary_container),
+                    background = fade(colors.secondary_container),
                     justify = "center",
                     align = "center",
                 }, icon_node),
                 ui.column({ flex = 1, justify = "center", gap = 2 }, {
                     ui.text(truncate_utf8(app_item.name, 20), {
                         font = ctx.fonts.medium,
-                        size = 16,
+                        font_size = 16,
                         color = fade(colors.on_surface),
                     }),
                     ui.text(sub_text, {
                         font = ctx.fonts.main,
-                        size = 13,
+                        font_size = 13,
                         color = fade(colors.on_surface_variant),
                     }),
                 }),
@@ -375,7 +375,7 @@ function audio_popup.create()
                 }, {
                     ui.text(ctx.tr("No apps playing sound"), {
                         font = ctx.fonts.main,
-                        size = 14,
+                        font_size = 14,
                         color = fade(colors.on_surface_variant),
                     }),
                 })
@@ -396,14 +396,14 @@ function audio_popup.create()
                 }, {
                     ui.text(if not data.loaded then ctx.tr("Loading") else ctx.tr("No devices"), {
                         font = ctx.fonts.main,
-                        size = 14,
+                        font_size = 14,
                         color = fade(colors.on_surface_variant),
                     }),
                 })
             else
                 rows[#rows + 1] = ui.text(if is_sink then ctx.tr("Play to") else ctx.tr("Record from"), {
                     font = ctx.fonts.bold,
-                    size = 13,
+                    font_size = 13,
                     padding_left = 6,
                     color = fade(colors.primary),
                 })
@@ -427,13 +427,13 @@ function audio_popup.create()
         height = 426,
         max_height = 474,
         measure_height = function(ctx: any): number
-            local data = ctx.audio_mixer.data:get()
+            local data = ctx.audio_mixer.state:get()
             local tab = tab_sig:get()
             -- header (48) + gap (12) + tab_bar (42) + gap (12) + body
             return 114 + body_height_for(data, tab)
         end,
         render = function(ctx: any, colors: any, alpha: number)
-            local data = ctx.audio_mixer.data:get()
+            local data = ctx.audio_mixer.state:get()
             local tab = tab_sig:get()
             local function fade(c: { number }): { number }
                 return ctx.color_utils.apply_alpha(c, alpha)
@@ -467,29 +467,29 @@ function audio_popup.create()
                         left = 0,
                         top = 0,
                         size = 48,
-                        tint = fade(colors.primary_container),
+                        color = fade(colors.primary_container),
                     }),
                     ui.icon(bar_icons.volume_high, {
                         size = 22,
-                        tint = fade(colors.on_primary_container),
+                        color = fade(colors.on_primary_container),
                     }),
                 }),
                 ui.column({ flex = 1, justify = "center", gap = 2 }, {
                     ui.text(ctx.tr("Sound"), {
                         font = ctx.fonts.bold,
-                        size = 21,
+                        font_size = 21,
                         color = fade(colors.on_surface),
                     }),
                     if default_name ~= ""
                         then ui.row({ gap = 4, align = "center" }, {
                             ui.text(prefix, {
                                 font = ctx.fonts.main,
-                                size = 13,
+                                font_size = 13,
                                 color = fade(colors.on_surface_variant),
                             }),
                             ui.text(truncate_utf8(default_name, 19), {
                                 font = ctx.fonts.medium,
-                                size = 13,
+                                font_size = 13,
                                 color = fade(colors.on_surface),
                             }),
                         })
@@ -507,7 +507,7 @@ function audio_popup.create()
                 local tab_items: { any } = {
                     ui.text(ctx.tr(TAB_NAMES[i + 1]), {
                         font = if is_on then ctx.fonts.bold else ctx.fonts.main,
-                        size = 14,
+                        font_size = 14,
                         color = if is_on then fade(colors.on_secondary_container) else fade(colors.on_surface_variant),
                     }),
                 }
@@ -516,13 +516,13 @@ function audio_popup.create()
                         width = 20,
                         height = 20,
                         radius = 999,
-                        bg = fade(colors.primary),
+                        background = fade(colors.primary),
                         justify = "center",
                         align = "center",
                     }, {
                         ui.text(tostring(#data.apps), {
                             font = ctx.fonts.bold,
-                            size = 11,
+                            font_size = 11,
                             color = fade(colors.on_primary),
                         }),
                     })
@@ -533,7 +533,7 @@ function audio_popup.create()
                     width = tab_w,
                     height = 34,
                     radius = 999,
-                    bg = if (not is_on) and inter.hovered
+                    background = if (not is_on) and inter.hovered
                         then ctx.color_utils.apply_alpha(colors.on_surface, alpha * 0.08)
                         else nil,
                     justify = "center",
@@ -551,7 +551,7 @@ function audio_popup.create()
                 height = 42,
                 padding = 4,
                 radius = 999,
-                bg = fade(colors.layer3_base),
+                background = fade(colors.layer3_base),
             }, {
                 ui.box({
                     position = "absolute",
@@ -560,7 +560,7 @@ function audio_popup.create()
                     width = math.floor(tab_w + 0.5),
                     height = 34,
                     radius = 999,
-                    bg = fade(colors.secondary_container),
+                    background = fade(colors.secondary_container),
                 }),
                 ui.row({ width = "100%", height = 34 }, tab_buttons),
             })

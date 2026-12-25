@@ -76,8 +76,8 @@ function workspaces.create(ctx: any)
                 bg_slots[#bg_slots + 1] = ui.box({
                     width = btn_w,
                     height = btn_w,
-                    radii = { left_r, right_r, right_r, left_r },
-                    bg = if is_occupied then occupied_bg else nil,
+                    radius = { left_r, right_r, right_r, left_r },
+                    background = if is_occupied then occupied_bg else nil,
                 })
 
                 local fg = if is_active
@@ -90,13 +90,13 @@ function workspaces.create(ctx: any)
                     width = btn_w - 4,
                     height = btn_w - 4,
                     radius = 999,
-                    bg = if is_urgent and not is_active then colors.error else nil,
+                    background = if is_urgent and not is_active then colors.error else nil,
                     justify = "center",
                     align = "center",
                 }, {
                     ui.text(tostring(ws_id), {
                         font = if is_active then ctx.fonts.title else ctx.fonts.numbers,
-                        size = 14,
+                        font_size = 14,
                         color = fg,
                     }),
                 })

@@ -15,8 +15,8 @@ function group.wrap(colors: any, rounding: any, index: number, total: number, ch
         padding_x = 5,
         align = "center",
         justify = "center",
-        radii = { start_r, end_r, end_r, start_r },
-        bg = colors.layer2,
+        radius = { start_r, end_r, end_r, start_r },
+        background = colors.layer2,
     }, child)
 end
 

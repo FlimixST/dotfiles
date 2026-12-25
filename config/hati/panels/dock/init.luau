@@ -78,7 +78,7 @@ local function render_dots(window_count: number, active: boolean, colors: any)
             width = if is_primary then DOT_WIDTH + 4 else DOT_WIDTH,
             height = DOT_HEIGHT,
             radius = 999,
-            bg = if active then colors.primary else colors.on_layer1_inactive,
+            background = if active then colors.primary else colors.on_layer1_inactive,
         })
     end
     return ui.row({
@@ -100,12 +100,12 @@ local function render_app_icon(entry: taskbar_mod.DockEntry, colors: any)
         width = ICON_SIZE,
         height = ICON_SIZE,
         radius = math.floor(ICON_SIZE * 0.28),
-        bg = colors.primary_container,
+        background = colors.primary_container,
         justify = "center",
         align = "center",
     }, {
         ui.text(glyph, {
-            size = math.max(12, math.floor(ICON_SIZE * 0.48)),
+            font_size = math.max(12, math.floor(ICON_SIZE * 0.48)),
             color = colors.on_primary_container,
         }),
     })
@@ -147,7 +147,7 @@ local function spawn_dock_window(ctx: any, output_name: string?, taskbar: any)
             width = BTN_SIZE,
             height = BTN_SIZE + 4,
             radius = ctx.appearance.rounding.small,
-            bg = bg,
+            background = bg,
             justify = "center",
             align = "center",
             cursor = "pointer",
@@ -173,7 +173,7 @@ local function spawn_dock_window(ctx: any, output_name: string?, taskbar: any)
             height = ICON_SIZE,
             margin_x = 4,
             align_self = "center",
-            bg = colors.outline_variant,
+            background = colors.outline_variant,
         })
     end
 
@@ -192,7 +192,7 @@ local function spawn_dock_window(ctx: any, output_name: string?, taskbar: any)
             width = BTN_SIZE,
             height = BTN_SIZE + 4,
             radius = ctx.appearance.rounding.small,
-            bg = bg,
+            background = bg,
             justify = "center",
             align = "center",
             cursor = "pointer",
@@ -202,7 +202,7 @@ local function spawn_dock_window(ctx: any, output_name: string?, taskbar: any)
         }, {
             ui.icon(APPS_ICON_SVG, {
                 size = math.floor(ICON_SIZE * 0.68),
-                tint = if overview_open then colors.on_primary_container else colors.on_layer0,
+                color = if overview_open then colors.on_primary_container else colors.on_layer0,
             }),
         })
     end
@@ -244,8 +244,8 @@ local function spawn_dock_window(ctx: any, output_name: string?, taskbar: any)
             gap = SPACING,
             align = "end",
             justify = "center",
-            radii = { RADIUS, RADIUS, 0, 0 },
-            bg = bg_color,
+            radius = { RADIUS, RADIUS, 0, 0 },
+            background = bg_color,
         }, children)
 
         local dock_body = ui.row({

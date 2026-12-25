@@ -23,19 +23,19 @@ function clock_widget.create(ctx: any, popups: any)
             if show_date then
                 parts[#parts + 1] = ui.text(snap.long_date, {
                     font = ctx.fonts.main,
-                    size = 14,
+                    font_size = 14,
                     color = colors.on_layer1,
                 })
                 parts[#parts + 1] = ui.box({
                     width = 3,
                     height = 3,
                     radius = 999,
-                    bg = colors.on_layer1_inactive,
+                    background = colors.on_layer1_inactive,
                 })
             end
             parts[#parts + 1] = ui.text(snap.time, {
                 font = ctx.fonts.numbers,
-                size = 14,
+                font_size = 14,
                 color = colors.on_layer1,
             })
 

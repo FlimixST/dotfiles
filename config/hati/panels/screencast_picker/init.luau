@@ -192,9 +192,9 @@ function screencast_picker.create(shell: any)
 
             local function release_shots()
                 for _, m in ipairs(active_mons) do
-                    if m.shot ~= nil and m.shot.destroy ~= nil then
+                    if m.shot ~= nil and m.shot.release ~= nil then
                         pcall(function()
-                            m.shot:destroy()
+                            m.shot:release()
                         end)
                         m.shot = nil
                     end
@@ -275,7 +275,7 @@ function screencast_picker.create(shell: any)
                     anchor = { "top", "bottom", "left", "right" },
                     exclusive_zone = -1,
                     keyboard = "exclusive",
-                    bg = { 0, 0, 0, 0 },
+                    background = { 0, 0, 0, 0 },
                     output = out_name,
                     namespace = "hati:screencastPicker",
                 }, function()
@@ -285,7 +285,7 @@ function screencast_picker.create(shell: any)
                     local cur_tab = active_tab_sig:get()
                     local cur_mons = monitors_sig:get()
                     local cur_wins = windows_sig:get()
-                    local _rev = wm.preview_revision:get()
+                    local _rev = wm.previews_revision:get()
 
                     local pad = 20
                     local gap = 16
@@ -308,7 +308,7 @@ function screencast_picker.create(shell: any)
                             height = 30,
                             padding_x = 14,
                             radius = rounding.full,
-                            bg = bg_col,
+                            background = bg_col,
                             gap = 6,
                             align = "center",
                             justify = "center",
@@ -318,11 +318,11 @@ function screencast_picker.create(shell: any)
                         }, {
                             ui.icon(shell.icon_pack.get(icon_name, "broken"), {
                                 size = 16,
-                                tint = fg_col,
+                                color = fg_col,
                             }),
                             ui.text(label, {
                                 font = if selected then fonts.medium else fonts.main,
-                                size = 13,
+                                font_size = 13,
                                 color = fg_col,
                             }),
                         })
@@ -340,11 +340,11 @@ function screencast_picker.create(shell: any)
                         }, {
                             ui.icon(shell.icon_pack.get("screencast", "broken"), {
                                 size = 22,
-                                tint = colors.primary,
+                                color = colors.primary,
                             }),
                             ui.text("Share screen", {
                                 font = fonts.title,
-                                size = 18,
+                                font_size = 18,
                                 color = colors.on_layer0,
                             }),
                         }),
@@ -356,7 +356,7 @@ function screencast_picker.create(shell: any)
                                 height = 38,
                                 padding = 4,
                                 radius = rounding.full,
-                                bg = colors.layer1,
+                                background = colors.layer1,
                                 border_width = 1,
                                 border_color = colors.layer0_border,
                                 gap = 4,
@@ -413,7 +413,7 @@ function screencast_picker.create(shell: any)
                                     else
                                         preview_child = ui.icon(shell.icon_pack.get("monitor", "broken"), {
                                             size = 40,
-                                            tint = colors.on_layer1,
+                                            color = colors.on_layer1,
                                         })
                                     end
                                     row_items[#row_items + 1] = ui.column({
@@ -423,7 +423,7 @@ function screencast_picker.create(shell: any)
                                         padding = 10,
                                         gap = 8,
                                         radius = rounding.normal,
-                                        bg = card_bg,
+                                        background = card_bg,
                                         border_width = 1,
                                         border_color = card_border,
                                         on_click = function()
@@ -434,7 +434,7 @@ function screencast_picker.create(shell: any)
                                             width = preview_w,
                                             height = preview_h,
                                             radius = rounding.small,
-                                            bg = colors.layer2,
+                                            background = colors.layer2,
                                             border_width = 1,
                                             border_color = colors.layer0_border,
                                             align = "center",
@@ -449,11 +449,11 @@ function screencast_picker.create(shell: any)
                                         }, {
                                             ui.icon(shell.icon_pack.get("monitor", "broken"), {
                                                 size = 18,
-                                                tint = colors.primary,
+                                                color = colors.primary,
                                             }),
                                             ui.text(truncate_utf8(item.name, 34), {
                                                 font = fonts.medium,
-                                                size = 14,
+                                                font_size = 14,
                                                 color = colors.on_layer0,
                                             }),
                                         }),
@@ -484,7 +484,7 @@ function screencast_picker.create(shell: any)
                             }, {
                                 ui.text("No windows available", {
                                     font = fonts.main,
-                                    size = 14,
+                                    font_size = 14,
                                     color = colors.subtext,
                                 }),
                             })
@@ -515,7 +515,7 @@ function screencast_picker.create(shell: any)
                                             })
                                             else ui.icon(shell.icon_pack.get("window-frame", "broken"), {
                                                 size = 36,
-                                                tint = colors.on_layer1,
+                                                color = colors.on_layer1,
                                             })
 
                                         local small_icon: any = if item.icon_path ~= nil
@@ -526,7 +526,7 @@ function screencast_picker.create(shell: any)
                                             })
                                             else ui.icon(shell.icon_pack.get("window-frame", "broken"), {
                                                 size = 18,
-                                                tint = colors.primary,
+                                                color = colors.primary,
                                             })
 
                                         row_items[#row_items + 1] = ui.column({
@@ -536,7 +536,7 @@ function screencast_picker.create(shell: any)
                                             padding = 10,
                                             gap = 8,
                                             radius = rounding.normal,
-                                            bg = card_bg,
+                                            background = card_bg,
                                             border_width = 1,
                                             border_color = card_border,
                                             on_click = function()
@@ -547,7 +547,7 @@ function screencast_picker.create(shell: any)
                                                 width = preview_w,
                                                 height = preview_h,
                                                 radius = rounding.small,
-                                                bg = colors.layer2,
+                                                background = colors.layer2,
                                                 border_width = 1,
                                                 border_color = colors.layer0_border,
                                                 align = "center",
@@ -581,7 +581,7 @@ function screencast_picker.create(shell: any)
                                                 small_icon,
                                                 ui.text(truncate_utf8(item.title, 34), {
                                                     font = fonts.medium,
-                                                    size = 14,
+                                                    font_size = 14,
                                                     color = colors.on_layer0,
                                                 }),
                                             }),
@@ -610,7 +610,7 @@ function screencast_picker.create(shell: any)
                     }, {
                         ui.text("Esc to cancel, Tab to switch", {
                             font = fonts.main,
-                            size = 12,
+                            font_size = 12,
                             color = colors.subtext,
                         }),
                         ui.box({
@@ -618,7 +618,7 @@ function screencast_picker.create(shell: any)
                             height = 36,
                             padding_x = 20,
                             radius = rounding.full,
-                            bg = if cancel_inter.hovered then colors.layer2_hover else colors.layer1,
+                            background = if cancel_inter.hovered then colors.layer2_hover else colors.layer1,
                             border_width = 1,
                             border_color = colors.layer0_border,
                             align = "center",
@@ -627,7 +627,7 @@ function screencast_picker.create(shell: any)
                         }, {
                             ui.text("Cancel", {
                                 font = fonts.medium,
-                                size = 14,
+                                font_size = 14,
                                 color = colors.on_layer1,
                             }),
                         }),
@@ -637,7 +637,7 @@ function screencast_picker.create(shell: any)
                         key = "scp_backdrop",
                         width = "100%",
                         height = "100%",
-                        bg = { 0, 0, 0, 115 },
+                        background = { 0, 0, 0, 115 },
                         align = "center",
                         justify = "center",
                         on_click = cancel_selection,
@@ -656,7 +656,7 @@ function screencast_picker.create(shell: any)
                             padding = pad,
                             gap = gap,
                             radius = rounding.screen,
-                            bg = colors.layer0,
+                            background = colors.layer0,
                             border_width = 1,
                             border_color = colors.layer0_border,
                             -- Absorb clicks inside the dialog so backdrop click does not cancel.

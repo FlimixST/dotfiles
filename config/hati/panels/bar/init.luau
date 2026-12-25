@@ -61,8 +61,8 @@ local function wrap_tab(
         gap = 2,
         align = "center",
         justify = "center",
-        radii = radii,
-        bg = bg,
+        radius = radii,
+        background = bg,
     }, nodes)
 
     local items: { any } = {}
@@ -130,7 +130,7 @@ local function spawn_bar_window(ctx: any, output_name: string?, widgets: any)
         margin = { top = bar_h },
         exclusive_zone = -1,
         keyboard = "none",
-        input = "none",
+        input = "passthrough",
         namespace = "hati:barCorners",
         output = output_name,
     }, function()
@@ -146,7 +146,7 @@ local function spawn_bar_window(ctx: any, output_name: string?, widgets: any)
         margin = { top = bar_h },
         exclusive_zone = -1,
         keyboard = "none",
-        input = "none",
+        input = "passthrough",
         namespace = "hati:barCorners",
         output = output_name,
     }, function()

@@ -45,14 +45,14 @@ function resources_popup.create()
         local val_row: { any } = {
             ui.text(value, {
                 font = ctx.fonts.numbers,
-                size = 32,
+                font_size = 32,
                 color = fade(colors.on_surface),
             }),
         }
         if unit ~= "" then
             val_row[#val_row + 1] = ui.text(unit, {
                 font = ctx.fonts.main,
-                size = 14,
+                font_size = 14,
                 margin_bottom = 4,
                 color = fade(colors.on_surface_variant),
             })
@@ -63,12 +63,12 @@ function resources_popup.create()
             height = 104,
             padding = 14,
             radius = 20,
-            bg = fade(colors.layer3_base),
+            background = fade(colors.layer3_base),
             justify = "space_between",
         }, {
             ui.text(label, {
                 font = ctx.fonts.medium,
-                size = 13,
+                font_size = 13,
                 color = fade(colors.on_surface_variant),
             }),
             ui.row({
@@ -97,12 +97,12 @@ function resources_popup.create()
             height = 104,
             padding = 14,
             radius = 20,
-            bg = fade(colors.layer3_base),
+            background = fade(colors.layer3_base),
             justify = "space_between",
         }, {
             ui.text(label, {
                 font = ctx.fonts.medium,
-                size = 13,
+                font_size = 13,
                 color = fade(colors.on_surface_variant),
             }),
             ui.row({
@@ -133,7 +133,7 @@ function resources_popup.create()
                     }),
                     ui.text(tostring(math.floor(clamped * 100 + 0.5)) .. "%", {
                         font = ctx.fonts.bold,
-                        size = 13,
+                        font_size = 13,
                         color = fade(colors.on_surface),
                     }),
                 }),
@@ -161,12 +161,12 @@ function resources_popup.create()
             height = 104,
             padding = 14,
             radius = 20,
-            bg = fade(colors.layer3_base),
+            background = fade(colors.layer3_base),
             justify = "space_between",
         }, {
             ui.text(label, {
                 font = ctx.fonts.medium,
-                size = 13,
+                font_size = 13,
                 color = fade(colors.on_surface_variant),
             }),
             ui.canvas({
@@ -194,12 +194,12 @@ function resources_popup.create()
             height = 104,
             padding = 14,
             radius = 20,
-            bg = fade(colors.layer3_base),
+            background = fade(colors.layer3_base),
             justify = "space_between",
         }, {
             ui.text(ctx.tr("Cores"), {
                 font = ctx.fonts.medium,
-                size = 13,
+                font_size = 13,
                 color = fade(colors.on_surface_variant),
             }),
             ui.canvas({
@@ -212,7 +212,7 @@ function resources_popup.create()
                 local bw = math.max(2, (box.w - (n - 1) * gap) / n)
                 local r = math.min(bw * 0.5, 4)
                 for i = 1, #cores do
-                    local v = math.clamp(cores[i], 0, 1)
+                    local v = math.clamp(cores[i] / 100, 0, 1)
                     local x = box.x + (i - 1) * (bw + gap)
                     draw_ctx:rect(x, box.y, bw, box.h, track, { radius = r })
                     local bh = math.max(4, box.h * v)
@@ -239,10 +239,10 @@ function resources_popup.create()
         if tab_idx == 0 then
             pct = r.cpu
             title = "CPU"
-            number = tostring(math.floor(math.clamp(pct, 0, 1) * 100 + 0.5))
+            number = tostring(math.floor(math.clamp(pct, 0, 100) + 0.5))
             unit = "%"
             local core_cnt = math.max(1, #r.cores)
-            if r.temp_c >= 0 then
+            if r.temp_c ~= nil and r.temp_c >= 0 then
                 info = tostring(math.floor(r.temp_c + 0.5)) .. " " .. DEG .. "C - " .. tostring(core_cnt) .. " " .. ctx.tr("cores")
             else
                 info = tostring(core_cnt) .. " " .. ctx.tr("cores")
@@ -251,14 +251,14 @@ function resources_popup.create()
             pct = r.ram
             hero_icon = bar_icons.ram
             title = ctx.tr("Memory")
-            number = tostring(math.floor(math.clamp(pct, 0, 1) * 100 + 0.5))
+            number = tostring(math.floor(math.clamp(pct, 0, 100) + 0.5))
             unit = "%"
             info = ctx.resources.format_gb(r.ram_used_gb) .. " " .. ctx.tr("of") .. " " .. ctx.resources.format_gb(r.ram_total_gb) .. " GB"
         elseif tab_idx == 2 then
             pct = r.disk
             hero_icon = bar_icons.disk
             title = ctx.tr("Disk")
-            number = tostring(math.floor(math.clamp(pct, 0, 1) * 100 + 0.5))
+            number = tostring(math.floor(math.clamp(pct, 0, 100) + 0.5))
             unit = "%"
             info = ctx.resources.format_gb(r.disk_used_gb) .. " " .. ctx.tr("of") .. " " .. ctx.resources.format_gb(r.disk_total_gb) .. " GB"
         else
@@ -270,11 +270,11 @@ function resources_popup.create()
             info = ctx.tr("Upload") .. " " .. up_v .. " " .. up_u
         end
 
-        local critical = (not is_network) and pct >= 0.9
+        local critical = (not is_network) and pct >= 90
         local state_label = if is_network
             then (if r.net_down + r.net_up > 20000 then ctx.tr("Active") else ctx.tr("Idle"))
             elseif critical then ctx.tr("Critical")
-            elseif pct >= 0.7 then ctx.tr("High")
+            elseif pct >= 70 then ctx.tr("High")
             else ctx.tr("Normal")
 
         local ink = fade(colors.on_primary_container)
@@ -295,7 +295,7 @@ function resources_popup.create()
                 right = 40,
                 top = 44,
                 size = 54,
-                tint = ink,
+                color = ink,
             }),
             ui.column({
                 width = "100%",
@@ -306,7 +306,7 @@ function resources_popup.create()
             }, {
                 ui.text(title, {
                     font = ctx.fonts.bold,
-                    size = 14,
+                    font_size = 14,
                     color = ink,
                 }),
                 ui.row({
@@ -316,12 +316,12 @@ function resources_popup.create()
                 }, {
                     ui.text(number, {
                         font = ctx.fonts.numbers,
-                        size = 64,
+                        font_size = 64,
                         color = ink,
                     }),
                     ui.text(unit, {
                         font = ctx.fonts.main,
-                        size = if unit == "%" then 26 else 18,
+                        font_size = if unit == "%" then 26 else 18,
                         margin_bottom = 10,
                         color = ctx.color_utils.apply_alpha(colors.on_primary_container, h_alpha * 0.85),
                     }),
@@ -332,20 +332,20 @@ function resources_popup.create()
                             height = 26,
                             padding_x = 12,
                             radius = 999,
-                            bg = chip_bg,
+                            background = chip_bg,
                             justify = "center",
                             align = "center",
                         }, {
                             ui.text(state_label, {
                                 font = ctx.fonts.bold,
-                                size = 12,
+                                font_size = 12,
                                 color = ink,
                             }),
                         }),
                     }),
                     ui.text(info, {
                         font = ctx.fonts.main,
-                        size = 13,
+                        font_size = 13,
                         color = ink_sub,
                     }),
                 }),
@@ -362,8 +362,9 @@ function resources_popup.create()
             local up_str = if days > 0
                 then (tostring(days) .. "d " .. tostring(hours) .. "h")
                 else (tostring(hours) .. "h " .. tostring(mins) .. "m")
-            local temp_val = if r.temp_c >= 0 then tostring(math.floor(r.temp_c + 0.5)) else "-"
-            local temp_unit = if r.temp_c >= 0 then (DEG .. "C") else ""
+            local has_temp = r.temp_c ~= nil and r.temp_c >= 0
+            local temp_val = if has_temp then tostring(math.floor(r.temp_c + 0.5)) else "-"
+            local temp_unit = if has_temp then (DEG .. "C") else ""
 
             return ui.column({ width = 356, gap = 8 }, {
                 ui.row({ width = 356, gap = 8 }, {
@@ -376,19 +377,19 @@ function resources_popup.create()
                 }),
             })
         elseif tab_idx == 1 then
-            local swap_col = if r.swap >= 0.85 then colors.error else colors.tertiary
+            local swap_col = if r.swap >= 85 then colors.error else colors.tertiary
             return ui.column({ width = 356, gap = 8 }, {
                 ui.row({ width = 356, gap = 8 }, {
                     render_metric_tile(ctx, colors, b_alpha, ctx.tr("Used"), ctx.resources.format_gb(r.ram_used_gb), "GB"),
                     render_metric_tile(ctx, colors, b_alpha, ctx.tr("Free"), ctx.resources.format_gb(r.ram_free_gb), "GB"),
                 }),
                 ui.row({ width = 356, gap = 8 }, {
-                    render_ring_tile(ctx, colors, b_alpha, "res_swap_" .. tostring(tab_idx), ctx.tr("Swap"), r.swap, swap_col),
+                    render_ring_tile(ctx, colors, b_alpha, "res_swap_" .. tostring(tab_idx), ctx.tr("Swap"), r.swap / 100, swap_col),
                     render_metric_tile(ctx, colors, b_alpha, ctx.tr("Swap used"), ctx.resources.format_gb(r.swap_used_gb), "GB"),
                 }),
             })
         elseif tab_idx == 2 then
-            local disk_col = if r.disk >= 0.9 then colors.error else colors.primary
+            local disk_col = if r.disk >= 90 then colors.error else colors.primary
             return ui.column({ width = 356, gap = 8 }, {
                 ui.row({ width = 356, gap = 8 }, {
                     render_metric_tile(ctx, colors, b_alpha, ctx.tr("Used"), ctx.resources.format_gb(r.disk_used_gb), "GB"),
@@ -396,7 +397,7 @@ function resources_popup.create()
                 }),
                 ui.row({ width = 356, gap = 8 }, {
                     render_metric_tile(ctx, colors, b_alpha, ctx.tr("Total"), ctx.resources.format_gb(r.disk_total_gb), "GB"),
-                    render_ring_tile(ctx, colors, b_alpha, "res_disk_" .. tostring(tab_idx), ctx.tr("Occupied"), r.disk, disk_col),
+                    render_ring_tile(ctx, colors, b_alpha, "res_disk_" .. tostring(tab_idx), ctx.tr("Occupied"), r.disk / 100, disk_col),
                 }),
             })
         end
@@ -438,7 +439,7 @@ function resources_popup.create()
                     right = -34,
                     top = -28,
                     size = 210,
-                    tint = ctx.color_utils.apply_alpha(colors.primary, alpha * 0.20),
+                    color = ctx.color_utils.apply_alpha(colors.primary, alpha * 0.20),
                 }),
             }
             if fading then
@@ -458,7 +459,7 @@ function resources_popup.create()
                 width = 356,
                 height = 192,
                 radius = 24,
-                bg = fade(colors.primary_container),
+                background = fade(colors.primary_container),
                 clip = true,
             }, hero_layers)
 
@@ -474,7 +475,7 @@ function resources_popup.create()
                     width = tab_w,
                     height = 32,
                     radius = 999,
-                    bg = if (not is_on) and inter.hovered
+                    background = if (not is_on) and inter.hovered
                         then ctx.color_utils.apply_alpha(colors.on_surface, alpha * 0.08)
                         else nil,
                     justify = "center",
@@ -486,7 +487,7 @@ function resources_popup.create()
                 }, {
                     ui.text(ctx.tr(TAB_NAMES[i + 1]), {
                         font = ctx.fonts.bold,
-                        size = 13,
+                        font_size = 13,
                         color = if is_on then fade(colors.on_primary) else fade(colors.on_surface_variant),
                     }),
                 })
@@ -497,7 +498,7 @@ function resources_popup.create()
                 height = 40,
                 padding = 4,
                 radius = 999,
-                bg = fade(colors.layer3_base),
+                background = fade(colors.layer3_base),
             }, {
                 ui.box({
                     position = "absolute",
@@ -506,7 +507,7 @@ function resources_popup.create()
                     width = math.floor(tab_w + 0.5),
                     height = 32,
                     radius = 999,
-                    bg = fade(colors.primary),
+                    background = fade(colors.primary),
                 }),
                 ui.row({ width = "100%", height = 32 }, tab_buttons),
             })

@@ -33,12 +33,12 @@ function context_menu.create(ctx: any, parent_win: any, taskbar: any)
             padding_x = 12,
             align = "center",
             radius = ctx.appearance.rounding.small,
-            bg = bg,
+            background = bg,
             cursor = if enabled then "pointer" else "default",
             on_click = if enabled then on_click else nil,
         }, {
             ui.text(label, {
-                size = ctx.appearance.font_sizes.smallie,
+                font_size = ctx.appearance.font_sizes.smallie,
                 color = fg,
             }),
         })
@@ -49,7 +49,7 @@ function context_menu.create(ctx: any, parent_win: any, taskbar: any)
             height = 1,
             margin_y = 4,
             margin_x = 8,
-            bg = ctx.color_utils.transparentize(colors.outline, 0.7),
+            background = ctx.color_utils.transparentize(colors.outline, 0.7),
         })
     end
 
@@ -70,7 +70,7 @@ function context_menu.create(ctx: any, parent_win: any, taskbar: any)
                 padding_y = 6,
             }, {
                 ui.text(entry.label, {
-                    size = ctx.appearance.font_sizes.smallie,
+                    font_size = ctx.appearance.font_sizes.smallie,
                     color = colors.on_surface_variant,
                 }),
             })
@@ -97,7 +97,7 @@ function context_menu.create(ctx: any, parent_win: any, taskbar: any)
                 padding_y = 4,
             }, {
                 ui.text(ctx.tr("Move to workspace"), {
-                    size = ctx.appearance.font_sizes.smaller,
+                    font_size = ctx.appearance.font_sizes.smaller,
                     color = colors.on_surface_variant,
                 }),
             })
@@ -113,7 +113,7 @@ function context_menu.create(ctx: any, parent_win: any, taskbar: any)
                     justify = "center",
                     align = "center",
                     radius = ctx.appearance.rounding.very_small,
-                    bg = if inter.pressed
+                    background = if inter.pressed
                         then colors.layer3_active
                         elseif inter.hovered then colors.layer3_hover
                         else colors.layer2,
@@ -124,7 +124,7 @@ function context_menu.create(ctx: any, parent_win: any, taskbar: any)
                     end,
                 }, {
                     ui.text(tostring(i), {
-                        size = ctx.appearance.font_sizes.smaller,
+                        font_size = ctx.appearance.font_sizes.smaller,
                         color = colors.on_surface,
                     }),
                 })
@@ -170,7 +170,7 @@ function context_menu.create(ctx: any, parent_win: any, taskbar: any)
             width = 210,
             padding = 6,
             radius = ctx.appearance.rounding.normal,
-            bg = colors.ui_popup_background,
+            background = colors.ui_popup_background,
             border_width = 1,
             border_color = colors.layer0_border,
         }, items)

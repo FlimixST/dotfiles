@@ -37,7 +37,7 @@ local function resource_ring(key: string, icon_svg: string, ratio: number, fg: {
         end),
         ui.icon(icon_svg, {
             size = 11,
-            tint = fg,
+            color = fg,
         }),
     })
 end
@@ -58,39 +58,39 @@ function resources_widget.create(ctx: any, popups: any)
 
             local items: { any } = { tracker }
 
-            local ram_pct = math.floor(r.ram * 100 + 0.5)
+            local ram_pct = math.floor(r.ram + 0.5)
             items[#items + 1] = resource_ring(
                 key .. "_ram",
                 bar_icons.ram,
-                r.ram,
+                r.ram / 100,
                 if ram_pct >= 95 then colors.error else colors.on_layer1,
                 track
             )
 
-            local cpu_pct = math.floor(r.cpu * 100 + 0.5)
+            local cpu_pct = math.floor(r.cpu + 0.5)
             items[#items + 1] = resource_ring(
                 key .. "_cpu",
                 bar_icons.cpu,
-                r.cpu,
+                r.cpu / 100,
                 if cpu_pct >= 90 then colors.error else colors.on_layer1,
                 track
             )
 
-            local disk_pct = math.floor(r.disk * 100 + 0.5)
+            local disk_pct = math.floor(r.disk + 0.5)
             items[#items + 1] = resource_ring(
                 key .. "_dsk",
                 bar_icons.disk,
-                r.disk,
+                r.disk / 100,
                 if disk_pct >= 90 then colors.error else colors.on_layer1,
                 track
             )
 
             if r.swap_total_gb > 0 then
-                local swap_pct = math.floor(r.swap * 100 + 0.5)
+                local swap_pct = math.floor(r.swap + 0.5)
                 items[#items + 1] = resource_ring(
                     key .. "_swp",
                     bar_icons.swap,
-                    r.swap,
+                    r.swap / 100,
                     if swap_pct >= 85 then colors.error else colors.on_layer1,
                     track
                 )

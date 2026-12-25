@@ -38,8 +38,8 @@ local function resolve_app_icon(ctx: any, item: any): string?
 end
 
 local function resolve_tray_icon(ctx: any, item: any): string?
-    if item.icon_name ~= nil and item.icon_name ~= "" then
-        local by_name = ctx.icons.resolve(item.icon_name, item.icon_theme_path)
+    if item.icon ~= nil and item.icon ~= "" then
+        local by_name = ctx.icons.resolve(item.icon, item.icon_theme_path)
         if by_name ~= nil then
             return by_name
         end
@@ -81,7 +81,7 @@ function systray.create(ctx: any, popups: any)
                         then ui.icon(icon_src, { size = 16 })
                         else ui.text((item.id or "?"):sub(1, 1):upper(), {
                             font = ctx.fonts.main,
-                            size = ctx.appearance.font_sizes.smallest,
+                            font_size = ctx.appearance.font_sizes.smallest,
                             color = colors.on_layer1,
                         })
 
@@ -90,7 +90,7 @@ function systray.create(ctx: any, popups: any)
                         width = 24,
                         height = 24,
                         radius = 999,
-                        bg = if inter.hovered then colors.layer2_hover else nil,
+                        background = if inter.hovered then colors.layer2_hover else nil,
                         justify = "center",
                         align = "center",
                         cursor = "pointer",

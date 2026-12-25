@@ -14,7 +14,7 @@ local PATHS: { [CornerKind]: string } = {
 local function round_corner(kind: CornerKind, size: number, color: any)
     return ui.icon(PATHS[kind], {
         size = size,
-        tint = color,
+        color = color,
     })
 end
 

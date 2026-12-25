@@ -63,11 +63,11 @@ local function cookie_badge(
             left = 0,
             top = 0,
             size = 40,
-            tint = fade(colors.secondary_container),
+            color = fade(colors.secondary_container),
         }),
         ui.icon(ctx.icon_pack.get(icon_name, "broken"), {
             size = 20,
-            tint = fade(colors.on_secondary_container),
+            color = fade(colors.on_secondary_container),
         }),
     })
 end
@@ -146,11 +146,11 @@ function M.render(opts: RenderOpts)
         opacity = c_alpha,
         padding_x = 10,
         gap = 8,
-        bg = { 0, 0, 0, 0 },
+        background = { 0, 0, 0, 0 },
         radius = 0,
         border_width = 0,
         elevation = 0,
-        input_bg = colors.layer2,
+        input_background = colors.layer2,
         input_height = 40,
         input_radius = 20,
         input_padding_x = 14,
@@ -199,7 +199,7 @@ function M.render(opts: RenderOpts)
         children[#children + 1] = ui.box({
             width = pill_w - 2,
             height = 1,
-            bg = fade_c(colors.outline_variant),
+            background = fade_c(colors.outline_variant),
             align_self = "center",
         }, {})
 
@@ -271,7 +271,7 @@ function M.render(opts: RenderOpts)
                     }, {
                         ui.icon(ctx.icon_pack.get("widget-2", "broken"), {
                             size = 24,
-                            tint = ink,
+                            color = ink,
                         }),
                     })
                 end
@@ -285,7 +285,7 @@ function M.render(opts: RenderOpts)
                 }, {
                     ui.icon(ctx.icon_pack.get(r.icon, "broken"), {
                         size = 24,
-                        tint = ink,
+                        color = ink,
                     }),
                 })
             end
@@ -296,13 +296,13 @@ function M.render(opts: RenderOpts)
             if show_type then
                 text_children[#text_children + 1] = ui.text(truncate(r.type_label, 42), {
                     font = ctx.fonts.main,
-                    size = 11,
+                    font_size = 11,
                     color = sub,
                 })
             end
             text_children[#text_children + 1] = ui.text(truncate(r.name, 46), {
                 font = if is_sel then ctx.fonts.medium else ctx.fonts.main,
-                size = 14,
+                font_size = 14,
                 color = ink,
             })
 
@@ -317,7 +317,7 @@ function M.render(opts: RenderOpts)
                 }, {
                     ui.icon(ctx.icon_pack.get("gallery", "broken"), {
                         size = 22,
-                        tint = sub,
+                        color = sub,
                     }),
                 })
                 local preview_content: any = fallback
@@ -335,7 +335,7 @@ function M.render(opts: RenderOpts)
                     height = dh,
                     margin_top = 6,
                     radius = 10,
-                    bg = fade_c(colors.layer1),
+                    background = fade_c(colors.layer1),
                     justify = "center",
                     align = "center",
                     clip = true,
@@ -347,7 +347,7 @@ function M.render(opts: RenderOpts)
             if is_sel and #r.verb > 0 then
                 right_children[#right_children + 1] = ui.text(r.verb, {
                     font = ctx.fonts.medium,
-                    size = 12,
+                    font_size = 12,
                     color = ink,
                 })
             end
@@ -359,7 +359,7 @@ function M.render(opts: RenderOpts)
                     width = 28,
                     height = 28,
                     radius = 14,
-                    bg = if del_inter.hovered then ctx.color_utils.apply_alpha(ink, 0.14) else nil,
+                    background = if del_inter.hovered then ctx.color_utils.apply_alpha(ink, 0.14) else nil,
                     justify = "center",
                     align = "center",
                     cursor = "pointer",
@@ -370,7 +370,7 @@ function M.render(opts: RenderOpts)
                 }, {
                     ui.icon(ctx.icon_pack.get("trash-bin-minimalistic", "broken"), {
                         size = 16,
-                        tint = ink,
+                        color = ink,
                     }),
                 })
             end
@@ -382,7 +382,7 @@ function M.render(opts: RenderOpts)
                     right = -36,
                     top = -46,
                     size = 140,
-                    tint = ctx.color_utils.apply_alpha(colors.on_primary_container, 0.09 * c_alpha),
+                    color = ctx.color_utils.apply_alpha(colors.on_primary_container, 0.09 * c_alpha),
                 })
             end
 
@@ -408,7 +408,7 @@ function M.render(opts: RenderOpts)
                 width = pill_w - 20,
                 height = row_h,
                 radius = 16,
-                bg = bg,
+                background = bg,
                 padding_left = 12,
                 padding_right = 12,
                 align = "center",
@@ -433,7 +433,7 @@ function M.render(opts: RenderOpts)
         }, {
             ui.text("No results", {
                 font = ctx.fonts.main,
-                size = 14,
+                font_size = 14,
                 color = fade_c(colors.on_surface_variant),
             }),
         })
@@ -470,7 +470,7 @@ function M.render(opts: RenderOpts)
         width = cur_w,
         height = cur_h,
         radius = M.RADIUS,
-        bg = fade(colors.ui_background),
+        background = fade(colors.ui_background),
         shadow = {
             color = ctx.color_utils.apply_alpha(colors.shadow, 0.32 * alpha),
             blur = 18,

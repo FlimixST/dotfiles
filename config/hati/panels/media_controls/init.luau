@@ -97,7 +97,7 @@ local function track_button(
         width = 24,
         height = 24,
         radius = 999,
-        bg = if bg ~= nil then ui.with_alpha(bg, alpha) else nil,
+        background = if bg ~= nil then ui.with_alpha(bg, alpha) else nil,
         justify = "center",
         align = "center",
         cursor = "pointer",
@@ -105,7 +105,7 @@ local function track_button(
     }, {
         ui.icon(icon_svg, {
             size = 18,
-            tint = ui.with_alpha(pal.on_secondary_container, alpha),
+            color = ui.with_alpha(pal.on_secondary_container, alpha),
         }),
     })
 end
@@ -155,22 +155,22 @@ local function render_player_card(
                         left = 0,
                         top = 0,
                         size = 44,
-                        tint = fade(colors.secondary_container),
+                        color = fade(colors.secondary_container),
                     }),
                     ui.icon(bar_icons.music_note, {
                         size = 20,
-                        tint = fade(colors.on_secondary_container),
+                        color = fade(colors.on_secondary_container),
                     }),
                 }),
                 ui.column({ align = "center", gap = 4 }, {
                     ui.text(ctx.tr("No active player"), {
                         font = ctx.fonts.bold,
-                        size = ctx.appearance.font_sizes.large,
+                        font_size = ctx.appearance.font_sizes.large,
                         color = fade(colors.on_layer0),
                     }),
                     ui.text(ctx.tr("Make sure your player has MPRIS support"), {
                         font = ctx.fonts.main,
-                        size = ctx.appearance.font_sizes.smallie,
+                        font_size = ctx.appearance.font_sizes.smallie,
                         color = fade(colors.outline),
                     }),
                 }),
@@ -182,7 +182,7 @@ local function render_player_card(
             height = cur_h,
             padding = 16,
             radius = card_r,
-            bg = ctx.color_utils.apply_alpha(colors.ui_popup_background, card_alpha),
+            background = ctx.color_utils.apply_alpha(colors.ui_popup_background, card_alpha),
             align = "center",
             justify = "center",
             clip = true,
@@ -253,13 +253,13 @@ local function render_player_card(
             width = 114,
             height = 114,
             radius = 14,
-            bg = fade(pal.layer2),
+            background = fade(pal.layer2),
             justify = "center",
             align = "center",
         }, {
             ui.icon(bar_icons.music_note, {
                 size = 36,
-                tint = fade(pal.on_layer0),
+                color = fade(pal.on_layer0),
             }),
         })
     end
@@ -303,7 +303,7 @@ local function render_player_card(
             width = 114,
             height = 114,
             radius = 14,
-            bg = { 0, 0, 0, math.floor(155 * hov_a) },
+            background = { 0, 0, 0, math.floor(155 * hov_a) },
         })
         art_layers[#art_layers + 1] = ui.canvas({
             key = key_prefix .. "_vol_dial",
@@ -337,7 +337,7 @@ local function render_player_card(
         end)
         art_layers[#art_layers + 1] = ui.icon(vol_icon, {
             size = 18,
-            tint = dial_fg,
+            color = dial_fg,
         })
     end
 
@@ -450,12 +450,12 @@ local function render_player_card(
                 ui.column({ width = "100%", gap = 2 }, {
                     ui.text(title_display, {
                         font = ctx.fonts.bold,
-                        size = ctx.appearance.font_sizes.large,
+                        font_size = ctx.appearance.font_sizes.large,
                         color = fade(pal.on_layer0),
                     }),
                     ui.text(artist_display, {
                         font = ctx.fonts.medium,
-                        size = ctx.appearance.font_sizes.smaller,
+                        font_size = ctx.appearance.font_sizes.smaller,
                         color = fade(pal.subtext),
                     }),
                 }),
@@ -468,7 +468,7 @@ local function render_player_card(
                 }, {
                     ui.text(time_text, {
                         font = ctx.fonts.numbers,
-                        size = ctx.appearance.font_sizes.small,
+                        font_size = ctx.appearance.font_sizes.small,
                         color = fade(pal.subtext),
                     }),
                     ui.box({
@@ -476,7 +476,7 @@ local function render_player_card(
                         width = 44,
                         height = 44,
                         radius = play_r,
-                        bg = fade(play_bg_base),
+                        background = fade(play_bg_base),
                         justify = "center",
                         align = "center",
                         cursor = "pointer",
@@ -486,7 +486,7 @@ local function render_player_card(
                     }, {
                         ui.icon(if data.playing then bar_icons.pause else bar_icons.play, {
                             size = 20,
-                            tint = fade(play_fg),
+                            color = fade(play_fg),
                         }),
                     }),
                 }),
@@ -513,7 +513,7 @@ local function render_player_card(
         height = cur_h,
         padding = 13,
         radius = card_r,
-        bg = ctx.color_utils.apply_alpha(pal.layer0, card_alpha),
+        background = ctx.color_utils.apply_alpha(pal.layer0, card_alpha),
         align = "center",
         justify = "center",
         clip = true,
@@ -601,9 +601,29 @@ function media_controls.create(ctx: any)
 
                     local cards: { any } = {}
                     if #players == 0 then
+                        local empty_player = shell.media.player:get() or {
+                            active = false,
+                            playing = false,
+                            status = "Stopped",
+                            title = "",
+                            clean_title = "",
+                            artist = "",
+                            album = "",
+                            art_url = "",
+                            art_path = "",
+                            position_us = 0,
+                            length_us = 0,
+                            can_go_next = false,
+                            can_go_previous = false,
+                            can_play = false,
+                            can_pause = false,
+                            can_seek = false,
+                            name = "",
+                            identity = "",
+                        }
                         cards[1] = render_player_card(
                             shell,
-                            shell.media.data:get(),
+                            empty_player,
                             "mc_empty",
                             colors,
                             anim.alpha,

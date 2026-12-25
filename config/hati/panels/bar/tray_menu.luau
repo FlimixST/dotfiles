@@ -148,7 +148,7 @@ function tray_menu.create(ctx: any)
         }, ui.box({
             width = "100%",
             height = 1,
-            bg = colors.layer0_border,
+            background = colors.layer0_border,
         }))
     end
 
@@ -163,7 +163,7 @@ function tray_menu.create(ctx: any)
             justify = "center",
         }, ui.text(title, {
             font = ctx.fonts.main_semibold or ctx.fonts.main,
-            size = ctx.appearance.font_sizes.smaller,
+            font_size = ctx.appearance.font_sizes.smaller,
             color = colors.subtext,
         }))
         return ui.row({
@@ -202,7 +202,7 @@ function tray_menu.create(ctx: any)
             justify = "center",
         }, ui.text(label, {
             font = ctx.fonts.main,
-            size = ctx.appearance.font_sizes.small,
+            font_size = ctx.appearance.font_sizes.small,
             color = fg,
         }))
         if right_icon ~= nil then
@@ -216,7 +216,7 @@ function tray_menu.create(ctx: any)
             padding_x = 10,
             gap = 10,
             radius = ctx.appearance.rounding.small,
-            bg = bg,
+            background = bg,
             ripple_color = if enabled and on_click ~= nil then colors.layer2_active else nil,
             align = "center",
             cursor = if enabled and on_click ~= nil then "pointer" else "default",
@@ -244,7 +244,7 @@ function tray_menu.create(ctx: any)
                 "tray_menu_back",
                 back_title,
                 true,
-                ui.icon(CHEVRON_LEFT, { size = 15, tint = colors.on_layer1 }),
+                ui.icon(CHEVRON_LEFT, { size = 15, color = colors.on_layer1 }),
                 nil,
                 colors,
                 function()
@@ -271,19 +271,19 @@ function tray_menu.create(ctx: any)
 
                 if entry.toggle_type == "checkmark" or entry.toggle_type == "radio" then
                     if entry.toggle_state == 1 then
-                        left_icon = ui.icon(CHECK_ICON, { size = 15, tint = colors.primary })
+                        left_icon = ui.icon(CHECK_ICON, { size = 15, color = colors.primary })
                     else
                         left_icon = ui.box({ width = 15, height = 15 })
                     end
-                elseif entry.icon_name ~= nil and entry.icon_name ~= "" then
-                    local resolved = ctx.icons.resolve(entry.icon_name, active_item.icon_theme_path)
+                elseif entry.icon ~= nil and entry.icon ~= "" then
+                    local resolved = ctx.icons.resolve(entry.icon, active_item.icon_theme_path)
                     if resolved ~= nil then
                         left_icon = ui.icon(resolved, { size = 15 })
                     end
                 end
 
                 local right_icon = if has_children
-                    then ui.icon(CHEVRON_RIGHT, { size = 14, tint = colors.subtext })
+                    then ui.icon(CHEVRON_RIGHT, { size = 14, color = colors.subtext })
                     else nil
 
                 local key = "tray_menu_" .. tostring(#nav_stack) .. "_" .. tostring(entry.id) .. "_" .. tostring(idx)
@@ -322,7 +322,7 @@ function tray_menu.create(ctx: any)
             padding = CARD_PAD,
             gap = ROW_GAP,
             radius = rounding.large,
-            bg = colors.ui_popup_background,
+            background = colors.ui_popup_background,
             border_width = 1,
             border_color = colors.layer0_border,
             clip = true,

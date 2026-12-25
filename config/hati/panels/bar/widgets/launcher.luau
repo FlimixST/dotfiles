@@ -22,7 +22,7 @@ function launcher.create(ctx: any)
                 width = 24,
                 height = 24,
                 radius = 999,
-                bg = bg,
+                background = bg,
                 justify = "center",
                 align = "center",
                 cursor = "pointer",
@@ -32,7 +32,7 @@ function launcher.create(ctx: any)
             }, {
                 ui.icon(bar_icons.search, {
                     size = 16,
-                    tint = colors.on_layer0,
+                    color = colors.on_layer0,
                 }),
             })
         end,

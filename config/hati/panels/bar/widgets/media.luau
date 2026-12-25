@@ -67,9 +67,13 @@ function media.create(ctx: any)
 
     return {
         render = function(_output_name: string?, colors: any)
-            local data = ctx.media.data:get()
-            local title = if data.clean_title ~= "" then data.clean_title else ctx.tr("No media")
-            local label = if data.active and data.artist ~= "" then (title .. " - " .. data.artist) else title
+            local data = ctx.media.player:get()
+            local active = data ~= nil and data.active
+            local playing = data ~= nil and data.playing
+            local clean_title = if data ~= nil then data.clean_title else ""
+            local artist = if data ~= nil then data.artist else ""
+            local title = if clean_title ~= "" then clean_title else ctx.tr("No media")
+            local label = if active and artist ~= "" then (title .. " - " .. artist) else title
             local font = ctx.fonts.main
             if label ~= cached_label or font ~= cached_font then
                 cached_label = label
@@ -81,13 +85,13 @@ function media.create(ctx: any)
                 width = DISC_SIZE,
                 height = DISC_SIZE,
                 radius = 999,
-                bg = colors.on_secondary_container,
+                background = colors.on_secondary_container,
                 align = "center",
                 justify = "center",
             }, {
-                ui.icon(if data.playing then bar_icons.pause else bar_icons.music_note, {
+                ui.icon(if playing then bar_icons.pause else bar_icons.music_note, {
                     size = 12,
-                    tint = colors.layer1_base,
+                    color = colors.layer1_base,
                 }),
             })
 
@@ -114,7 +118,7 @@ function media.create(ctx: any)
                 disc,
                 ui.text(cached_fitted, {
                     font = font,
-                    size = FONT_SIZE,
+                    font_size = FONT_SIZE,
                     color = colors.on_layer1,
                 }),
             })

@@ -35,11 +35,11 @@ function weather_widget.create(ctx: any, popups: any)
                 tracker,
                 ui.icon(bar_icons.weather_for_code(w.w_code), {
                     size = 16,
-                    tint = colors.on_layer1,
+                    color = colors.on_layer1,
                 }),
                 ui.text(w.temp, {
                     font = ctx.fonts.numbers,
-                    size = 14,
+                    font_size = 14,
                     color = colors.on_layer1,
                 }),
             })

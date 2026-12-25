@@ -212,7 +212,7 @@ function popup_mod.create_manager(ctx: any)
                     height = cur_h,
                     padding_top = cur_g.card_pad,
                     radius = card_r,
-                    bg = bg,
+                    background = bg,
                     border_width = 1,
                     border_color = border,
                     clip = true,

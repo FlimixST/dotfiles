@@ -49,7 +49,7 @@ local function adjust_volume(shell: any, delta: number)
     if audio.adjust_volume(delta, 100) then
         return
     end
-    local data = shell.audio_mixer.data:peek()
+    local data = shell.audio_mixer.state:peek()
     if type(data) ~= "table" or type(data.sinks) ~= "table" then
         return
     end
@@ -107,7 +107,7 @@ function screen_corners.create(ctx: any)
                     height = size,
                     exclusive_zone = -1,
                     keyboard = "none",
-                    input = "none",
+                    input = "passthrough",
                     namespace = "hati:screenCorners",
                 }, function()
                     if has_fullscreen_on_output(wm, output_name) then
@@ -127,7 +127,7 @@ function screen_corners.create(ctx: any)
                     height = hit_h,
                     exclusive_zone = -1,
                     keyboard = "none",
-                    input = "full",
+                    input = "normal",
                     namespace = "hati:screenCornersHit",
                 }, function()
                     local cfg = shell.config.options:get()
@@ -158,7 +158,7 @@ function screen_corners.create(ctx: any)
                             end
                             local delta = if dy > 0 then 5 else -5
                             if spec.is_left then
-                                if brightness.available() then
+                                if brightness.available:peek() then
                                     brightness.adjust(delta)
                                 end
                             else

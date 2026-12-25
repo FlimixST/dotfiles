@@ -333,11 +333,11 @@ function osk.create(ctx: any)
                             local content: any = if kd.icon ~= nil
                                 then ui.icon(shell.icon_pack.get(kd.icon, "broken"), {
                                     size = 20,
-                                    tint = fade(kfg),
+                                    color = fade(kfg),
                                 })
                                 else ui.text(display_text, {
                                     font = if kd.shape == "fn" then shell.fonts.medium else shell.fonts.main,
-                                    size = if kd.shape == "fn" then 13 elseif #display_text > 1 then 14 else 16,
+                                    font_size = if kd.shape == "fn" then 13 elseif #display_text > 1 then 14 else 16,
                                     color = fade(kfg),
                                 })
 
@@ -347,7 +347,7 @@ function osk.create(ctx: any)
                                 width = kw,
                                 height = kh,
                                 radius = rounding.small,
-                                bg = fade(kbg),
+                                background = fade(kbg),
                                 justify = "center",
                                 align = "center",
                                 cursor = "pointer",
@@ -382,7 +382,7 @@ function osk.create(ctx: any)
                         height = cur_h,
                         padding = 10,
                         radius = rounding.window,
-                        bg = shell.color_utils.apply_alpha(colors.ui_background, alpha),
+                        background = shell.color_utils.apply_alpha(colors.ui_background, alpha),
                         border_width = 1,
                         border_color = shell.color_utils.apply_alpha(colors.layer0_border, alpha * 0.35),
                         clip = true,

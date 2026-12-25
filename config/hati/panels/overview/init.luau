@@ -183,7 +183,7 @@ function overview.create(ctx: any)
                     output = out_name,
                     exclusive_zone = 0,
                     keyboard = "exclusive",
-                    bg = { 0, 0, 0, 0 },
+                    background = { 0, 0, 0, 0 },
                 }, function()
                     local colors = ctx.appearance.colors:get()
                     local cfg = ctx.config.options:get()

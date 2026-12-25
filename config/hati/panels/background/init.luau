@@ -339,7 +339,7 @@ function background.create(ctx: any)
                         return ui.box({
                             width = "100%",
                             height = "100%",
-                            bg = colors.layer0_base,
+                            background = colors.layer0_base,
                         })
                     end
 
@@ -387,7 +387,7 @@ function background.create(ctx: any)
                             ui.box({
                                 width = "100%",
                                 height = "100%",
-                                bg = colors.layer0_base,
+                                background = colors.layer0_base,
                             }),
                         })
                     end
@@ -395,7 +395,7 @@ function background.create(ctx: any)
                     return ui.box({
                         width = "100%",
                         height = "100%",
-                        bg = colors.layer0_base,
+                        background = colors.layer0_base,
                     })
                 end)
             end

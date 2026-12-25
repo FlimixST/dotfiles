@@ -228,7 +228,7 @@ function M.render(
     local large_r = rounding.large or 23
     local small_r = rounding.very_small or 8
     local min_win_r = rounding.small or 12
-    local _preview_rev = wm.preview_revision:get()
+    local _preview_rev = wm.previews_revision:get()
 
     local output_by_name: { [string]: any } = {}
     local output_by_active_ws: { [number]: any } = {}
@@ -274,8 +274,8 @@ function M.render(
                 key = cell_key,
                 width = m.ws_w,
                 height = m.ws_h,
-                radii = radii,
-                bg = fade(if is_drop_target then drop_ws_col else default_ws_col),
+                radius = radii,
+                background = fade(if is_drop_target then drop_ws_col else default_ws_col),
                 border_width = 2,
                 border_color = if is_drop_target then fade(colors.layer2_hover) else { 0, 0, 0, 0 },
                 justify = "center",
@@ -289,7 +289,7 @@ function M.render(
             }, {
                 ui.text(tostring(ws_val), {
                     font = ctx.fonts.bold,
-                    size = num_size,
+                    font_size = num_size,
                     color = ctx.color_utils.apply_alpha(colors.on_layer1, 0.20 * alpha),
                 }),
             })
@@ -407,15 +407,15 @@ function M.render(
                 top = 0,
                 width = ww,
                 height = wh,
-                radii = win_radii,
+                radius = win_radii,
                 fit = "cover",
                 tint = { 255, 255, 255, math.floor(255 * w_alpha) },
             }, {
                 ui.box({
                     width = ww,
                     height = wh,
-                    radii = win_radii,
-                    bg = ctx.color_utils.apply_alpha(colors.layer2, 0.85 * w_alpha),
+                    radius = win_radii,
+                    background = ctx.color_utils.apply_alpha(colors.layer2, 0.85 * w_alpha),
                 }, {}),
             }),
             ui.box({
@@ -424,8 +424,8 @@ function M.render(
                 top = 0,
                 width = ww,
                 height = wh,
-                radii = win_radii,
-                bg = overlay_bg,
+                radius = win_radii,
+                background = overlay_bg,
                 border_width = 1,
                 border_color = border_col,
                 pointer_events = "none",
@@ -437,12 +437,12 @@ function M.render(
             icon_node = ui.icon(icon_path, {
                 size = icon_sz,
                 radius = math.floor(icon_sz * 0.2),
-                tint = { 255, 255, 255, math.floor(255 * w_alpha) },
+                color = { 255, 255, 255, math.floor(255 * w_alpha) },
             })
         else
             icon_node = ui.icon(ctx.icon_pack.get("window-frame", "broken"), {
                 size = icon_sz,
-                tint = ctx.color_utils.apply_alpha(colors.on_layer2, w_alpha),
+                color = ctx.color_utils.apply_alpha(colors.on_layer2, w_alpha),
             })
         end
 
@@ -474,7 +474,7 @@ function M.render(
             top = wy,
             width = ww,
             height = wh,
-            radii = win_radii,
+            radius = win_radii,
             clip = true,
             cursor = if is_dragging_this then "grabbing" else "pointer",
             on_hover = function(h: boolean)
@@ -520,7 +520,7 @@ function M.render(
             top = anim_y,
             width = m.ws_w,
             height = m.ws_h,
-            radii = act_radii,
+            radius = act_radii,
             border_width = 2,
             border_color = fade(colors.secondary),
             pointer_events = "none",
@@ -561,7 +561,7 @@ function M.render(
             height = cur_h,
             padding = CONTAINER_PAD,
             radius = large_r + CONTAINER_PAD,
-            bg = ctx.color_utils.apply_alpha(colors.ui_surface_container, card_alpha),
+            background = ctx.color_utils.apply_alpha(colors.ui_surface_container, card_alpha),
             shadow_color = ctx.color_utils.apply_alpha(colors.shadow, 0.30 * card_alpha),
             shadow_blur = 20,
             shadow_offset_y = 6,

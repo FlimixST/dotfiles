@@ -62,8 +62,8 @@ local function render_vertical_slider(
             top = 0,
             width = TRACK_WIDTH,
             height = math.floor(top_h + 0.5),
-            radii = { TRACK_RADIUS, TRACK_RADIUS, UNSHARPEN_RADIUS, UNSHARPEN_RADIUS },
-            bg = ui.with_alpha(colors.secondary_container, alpha),
+            radius = { TRACK_RADIUS, TRACK_RADIUS, UNSHARPEN_RADIUS, UNSHARPEN_RADIUS },
+            background = ui.with_alpha(colors.secondary_container, alpha),
         })
     end
 
@@ -74,8 +74,8 @@ local function render_vertical_slider(
             top = math.floor(bot_y + 0.5),
             width = TRACK_WIDTH,
             height = math.floor(bot_h + 0.5),
-            radii = { UNSHARPEN_RADIUS, UNSHARPEN_RADIUS, TRACK_RADIUS, TRACK_RADIUS },
-            bg = ui.with_alpha(colors.primary, alpha),
+            radius = { UNSHARPEN_RADIUS, UNSHARPEN_RADIUS, TRACK_RADIUS, TRACK_RADIUS },
+            background = ui.with_alpha(colors.primary, alpha),
         })
     end
 
@@ -86,7 +86,7 @@ local function render_vertical_slider(
         width = HANDLE_WIDTH,
         height = HANDLE_HEIGHT,
         radius = 999,
-        bg = ui.with_alpha(colors.primary, alpha),
+        background = ui.with_alpha(colors.primary, alpha),
     })
 
     return ui.box({
@@ -239,7 +239,7 @@ function osd.create(_ctx: any)
                             margin_right = 8,
                             padding = 10,
                             radius = rounding.normal,
-                            bg = ui.with_alpha(colors.error, alpha),
+                            background = ui.with_alpha(colors.error, alpha),
                             shadow = if alpha > 0.2 then {
                                 blur = 12,
                                 offset_y = 2,
@@ -253,11 +253,11 @@ function osd.create(_ctx: any)
                             }, {
                                 ui.icon(shell.icon_pack.get("danger-circle", "broken"), {
                                     size = 20,
-                                    tint = ui.with_alpha(colors.on_error, ct_alpha),
+                                    color = ui.with_alpha(colors.on_error, ct_alpha),
                                 }),
                                 ui.text(pmsg, {
                                     font = shell.fonts.main,
-                                    size = 13,
+                                    font_size = 13,
                                     color = ui.with_alpha(colors.on_error, ct_alpha),
                                 }),
                             }),
@@ -269,7 +269,7 @@ function osd.create(_ctx: any)
                         width = motion.w(PILL_WIDTH, 32),
                         height = motion.h(PILL_HEIGHT, 120),
                         radius = 999,
-                        bg = ui.with_alpha(colors.ui_background, alpha),
+                        background = ui.with_alpha(colors.ui_background, alpha),
                         padding = COL_PADDING,
                         justify = "center",
                         align = "center",
@@ -283,7 +283,7 @@ function osd.create(_ctx: any)
                             width = "100%",
                             height = "100%",
                             align = "center",
-                            justify = "between",
+                            justify = "space_between",
                             gap = COL_GAP,
                             opacity = ct_alpha,
                         }, {
@@ -291,13 +291,13 @@ function osd.create(_ctx: any)
                                 width = CAP_SIZE,
                                 height = CAP_SIZE,
                                 radius = 999,
-                                bg = ui.with_alpha(colors.tertiary_container, ct_alpha),
+                                background = ui.with_alpha(colors.tertiary_container, ct_alpha),
                                 justify = "center",
                                 align = "center",
                             }, {
                                 ui.text(tostring(display_pct), {
                                     font = shell.fonts.numbers,
-                                    size = 13,
+                                    font_size = 13,
                                     color = ui.with_alpha(colors.on_tertiary_container, ct_alpha),
                                 }),
                             }),
@@ -306,13 +306,13 @@ function osd.create(_ctx: any)
                                 width = CAP_SIZE,
                                 height = CAP_SIZE,
                                 radius = 999,
-                                bg = ui.with_alpha(colors.secondary_container, ct_alpha),
+                                background = ui.with_alpha(colors.secondary_container, ct_alpha),
                                 justify = "center",
                                 align = "center",
                             }, {
                                 ui.icon(icon_svg, {
                                     size = 22,
-                                    tint = ui.with_alpha(colors.on_secondary_container, ct_alpha),
+                                    color = ui.with_alpha(colors.on_secondary_container, ct_alpha),
                                 }),
                             }),
                         }),
@@ -351,7 +351,7 @@ function osd.create(_ctx: any)
             local audio_ready = false
             local last_vol = 0
             local last_muted = false
-            local stop_audio = audio.snapshot:watch(function(snap: any)
+            local stop_audio = audio.state:watch(function(snap: any)
                 if type(snap) ~= "table" or snap.available ~= true then
                     return
                 end

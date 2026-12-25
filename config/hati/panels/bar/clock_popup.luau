@@ -41,16 +41,16 @@ function clock_popup.spec(): popup_mod.PopupSpec
                     gap = 2,
                     align = "center",
                     justify = "center",
-                    bg = if is_today then colors.primary_container else nil,
+                    background = if is_today then colors.primary_container else nil,
                 }, {
                     ui.text(wday_short, {
                         font = if is_today then ctx.fonts.bold else ctx.fonts.main,
-                        size = ctx.appearance.font_sizes.smaller,
+                        font_size = ctx.appearance.font_sizes.smaller,
                         color = dow_col,
                     }),
                     ui.text(tostring(dt.day), {
                         font = if is_today then ctx.fonts.bold else ctx.fonts.main,
-                        size = if is_today then ctx.appearance.font_sizes.normal else ctx.appearance.font_sizes.small,
+                        font_size = if is_today then ctx.appearance.font_sizes.normal else ctx.appearance.font_sizes.small,
                         color = num_col,
                     }),
                 })
@@ -70,12 +70,12 @@ function clock_popup.spec(): popup_mod.PopupSpec
                 }, {
                     ui.text(month_name, {
                         font = ctx.fonts.bold,
-                        size = ctx.appearance.font_sizes.huge,
+                        font_size = ctx.appearance.font_sizes.huge,
                         color = colors.on_layer1,
                     }),
                     ui.text(" " .. year_str, {
                         font = ctx.fonts.main,
-                        size = ctx.appearance.font_sizes.huge,
+                        font_size = ctx.appearance.font_sizes.huge,
                         color = sub_col,
                     }),
                 }),
@@ -92,22 +92,22 @@ function clock_popup.spec(): popup_mod.PopupSpec
                 }, {
                     ui.icon(bar_icons.timelapse, {
                         size = 14,
-                        tint = sub_col,
+                        color = sub_col,
                     }),
                     ui.text(ctx.tr("System Uptime"), {
                         font = ctx.fonts.main,
-                        size = ctx.appearance.font_sizes.smaller,
+                        font_size = ctx.appearance.font_sizes.smaller,
                         color = sub_col,
                     }),
                     ui.box({
                         width = 3,
                         height = 3,
                         radius = 999,
-                        bg = sub_col,
+                        background = sub_col,
                     }),
                     ui.text(uptime, {
                         font = ctx.fonts.main,
-                        size = ctx.appearance.font_sizes.smaller,
+                        font_size = ctx.appearance.font_sizes.smaller,
                         color = sub_col,
                     }),
                 }),

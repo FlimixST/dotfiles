@@ -22,7 +22,7 @@ function system_icons.create(ctx: any, popups: any)
         end
         audio_started = true
         local audio = ctx.services.audio()
-        local stop = audio.snapshot:watch(function(snap)
+        local stop = audio.state:watch(function(snap)
             audio_sig:set(snap)
         end)
         if type(stop) == "function" then
@@ -83,7 +83,7 @@ function system_icons.create(ctx: any, popups: any)
                     end,
                 }, {
                     vol_tracker,
-                    ui.icon(vol_svg, { size = 17, tint = fg }),
+                    ui.icon(vol_svg, { size = 17, color = fg }),
                 }),
                 ui.box({
                     key = "bar_sys_net",
@@ -96,18 +96,18 @@ function system_icons.create(ctx: any, popups: any)
                         ctx.states.toggle("sidebar_right_open", true)
                     end,
                 }, {
-                    ui.icon(net_svg, { size = 17, tint = fg }),
+                    ui.icon(net_svg, { size = 17, color = fg }),
                 }),
             }
 
             if dnd or #notif_list > 0 then
                 local badge_children: { any } = {
-                    ui.icon(if dnd then bar_icons.bell_off else bar_icons.bell, { size = 15, tint = fg }),
+                    ui.icon(if dnd then bar_icons.bell_off else bar_icons.bell, { size = 15, color = fg }),
                 }
                 if #notif_list > 0 and ctx.config.get("bar.notifications.show_unread_count") then
                     badge_children[#badge_children + 1] = ui.text(tostring(#notif_list), {
                         font = ctx.fonts.numbers,
-                        size = ctx.appearance.font_sizes.smallest,
+                        font_size = ctx.appearance.font_sizes.smallest,
                         color = fg,
                     })
                 end
