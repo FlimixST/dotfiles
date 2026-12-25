@@ -205,9 +205,7 @@ function screencast_picker.create(shell: any)
             local function close_ui()
                 if previews_running then
                     previews_running = false
-                    if wm.stop_previews then
-                        pcall(wm.stop_previews)
-                    end
+                    pcall(wm.stop_previews)
                 end
                 if win ~= nil then
                     local w = win
@@ -259,8 +257,8 @@ function screencast_picker.create(shell: any)
                 windows_sig:set(wins)
                 active_tab_sig:set(if #mons > 0 then 0 else 1)
 
-                if #wins > 0 and wm.previews_available and wm.previews_available() then
-                    wm.start_previews(384)
+                if #wins > 0 and wm.previews_available() then
+                    wm.start_previews()
                     previews_running = true
                 end
 

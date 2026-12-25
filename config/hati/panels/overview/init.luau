@@ -118,9 +118,7 @@ function overview.create(ctx: any)
                 content_timer = cancel_t(content_timer)
                 destroy_timer = cancel_t(destroy_timer)
                 preview_timer = cancel_t(preview_timer)
-                if wm.stop_previews then
-                    wm.stop_previews()
-                end
+                wm.stop_previews()
                 if win ~= nil then
                     win:delete()
                     win = nil
@@ -469,7 +467,7 @@ function overview.create(ctx: any)
                     end
                 end)
                 if wm.previews_available() then
-                    wm.start_previews(384)
+                    wm.start_previews()
                 end
             end
 
