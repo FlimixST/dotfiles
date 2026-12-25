@@ -33,7 +33,7 @@ cd ~/dotfiles
 3. Install `skoll`, `hati`, and `libskoll_vram_layer.so` into `/usr/local`
 4. Back up existing entries in `~/.config/` and install everything from `config/`
 5. Install `/usr/share/wayland-sessions/skoll.desktop`
-6. Validate `~/.config/hati/init.luau` with `hati check`
+6. Validate `~/.config/hati/main.luau` with `hati check`
 
 ### Installer flags
 

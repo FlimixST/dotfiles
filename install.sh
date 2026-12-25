@@ -402,7 +402,7 @@ verify_config() {
 
     if [[ -n "$hati_bin" ]]; then
         log "Checking hati config with $hati_bin"
-        "$hati_bin" check "$XDG_CONFIG_HOME/hati/init.luau"
+        "$hati_bin" check "$XDG_CONFIG_HOME/hati/main.luau"
     fi
 }
 
