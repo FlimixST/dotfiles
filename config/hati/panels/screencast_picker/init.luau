@@ -113,6 +113,19 @@ local function start(): (() -> ())?
         local card_w = math.min(scr_w - 64, 780)
         local max_card_h = math.min(scr_h - 96, 660)
 
+        local focused_backdrop = false
+
+        local function handle_key(name: string): boolean?
+            if name == "Escape" then
+                cancel_selection()
+                return true
+            elseif name == "Tab" or name == "ISO_Left_Tab" then
+                set_tab(if active_tab_sig:peek() == 0 then 1 else 0)
+                return true
+            end
+            return false
+        end
+
         win = ui.window({
             layer = "overlay",
             anchor = { "top", "bottom", "left", "right" },
@@ -122,6 +135,10 @@ local function start(): (() -> ())?
             output = out_name,
             namespace = "hati:screencastPicker",
         }, function(): ui.Node?
+            if not focused_backdrop then
+                focused_backdrop = true
+                ui.focus("scp_backdrop")
+            end
             local colors = theme.colors:get()
             local rounding = theme.rounding
             local cur_tab = active_tab_sig:get()
@@ -470,13 +487,10 @@ local function start(): (() -> ())?
                 background = { 0, 0, 0, 120 },
                 align = "center",
                 justify = "center",
+                focusable = true,
                 on_click = cancel_selection,
-                on_key = function(name: string, _text: string, _mods: ui.Modifiers)
-                    if name == "Escape" then
-                        cancel_selection()
-                    elseif name == "Tab" or name == "ISO_Left_Tab" then
-                        set_tab(if active_tab_sig:peek() == 0 then 1 else 0)
-                    end
+                on_key = function(name: string, _text: string, _mods: ui.Modifiers): boolean?
+                    return handle_key(name)
                 end,
             }, {
                 ui.column({
@@ -499,6 +513,12 @@ local function start(): (() -> ())?
                 }),
             })
         end)
+
+        if win ~= nil then
+            win:on("key", function(name: string)
+                handle_key(name)
+            end)
+        end
     end
 
     local srv = picker_ipc.listen({
