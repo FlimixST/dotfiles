@@ -3,8 +3,11 @@
 local state = require("@hati/state")
 local ui = require("@hati/ui")
 
+local shell_state = require("../../services/shell_state")
+local theme = require("../../theme")
+local round_corner = require("../../ui/round_corner")
+
 local group_mod = require("./group")
-local round_corner = require("./round_corner")
 local widgets_mod = require("./widgets")
 
 local LEFT_WIDGETS = { "launcher", "media" }
@@ -12,13 +15,12 @@ local MIDDLE_WIDGETS = { "resources", "workspaces", "clock", "weather" }
 local RIGHT_WIDGETS = { "systray", "utils", "xkb", "system_icons" }
 
 local function render_zone(
-    ctx: any,
-    widgets: any,
+    widgets: widgets_mod.WidgetRegistry,
     names: { string },
     output_name: string?,
-    colors: any
-): { any }
-    local rendered: { any } = {}
+    colors: theme.Palette
+): { ui.Node }
+    local rendered: { ui.Node } = {}
     for _, name in ipairs(names) do
         local node = widgets.render(name, output_name, colors)
         if node ~= nil then
@@ -26,21 +28,21 @@ local function render_zone(
         end
     end
 
-    local out: { any } = {}
+    local out: { ui.Node } = {}
     local total = #rendered
     for i, node in ipairs(rendered) do
-        out[#out + 1] = group_mod.wrap(colors, ctx.appearance.rounding, i, total, node)
+        out[#out + 1] = group_mod.wrap(colors, i, total, node)
     end
     return out
 end
 
 local function wrap_tab(
     side: "left" | "center" | "right",
-    nodes: { any },
+    nodes: { ui.Node },
     bar_h: number,
     sr: number,
-    colors: any
-): any
+    colors: theme.Palette
+): ui.Node
     if #nodes == 0 then
         return ui.box({ width = 0, height = bar_h })
     end
@@ -65,7 +67,7 @@ local function wrap_tab(
         background = bg,
     }, nodes)
 
-    local items: { any } = {}
+    local items: { ui.Node } = {}
     if side == "center" or side == "right" then
         items[#items + 1] = ui.box({ align_self = "start" }, round_corner("top_right", sr, bg))
     end
@@ -80,24 +82,21 @@ local function wrap_tab(
     }, items)
 end
 
-local function spawn_bar_window(ctx: any, output_name: string?, widgets: any)
-    local sizes = ctx.appearance.sizes:peek()
-    local sr = ctx.appearance.rounding.screen
-    local bar_h = sizes.bar_height
-    local exclusive = sizes.base_bar_height + 4
+local function spawn_bar_window(output_name: string?, widgets: widgets_mod.WidgetRegistry): () -> ()
+    local sr = theme.rounding.screen
+    local bar_h = theme.sizes.bar_height
+    local exclusive = theme.sizes.base_bar_height + 4
 
-    local function render(win: any)
-        if win ~= nil then
-            widgets.set_output_window(output_name, win)
-            if type(win.width) == "number" and win.width > 0 then
-                widgets.set_output_width(output_name, win.width)
-            end
+    local function render(win: ui.Window): ui.Node
+        widgets.set_output_window(output_name, win)
+        if win.width > 0 then
+            widgets.set_output_width(output_name, win.width)
         end
-        local colors = ctx.appearance.colors:get()
+        local colors = theme.colors:get()
 
-        local left_nodes = render_zone(ctx, widgets, LEFT_WIDGETS, output_name, colors)
-        local middle_nodes = render_zone(ctx, widgets, MIDDLE_WIDGETS, output_name, colors)
-        local right_nodes = render_zone(ctx, widgets, RIGHT_WIDGETS, output_name, colors)
+        local left_nodes = render_zone(widgets, LEFT_WIDGETS, output_name, colors)
+        local middle_nodes = render_zone(widgets, MIDDLE_WIDGETS, output_name, colors)
+        local right_nodes = render_zone(widgets, RIGHT_WIDGETS, output_name, colors)
 
         return ui.row({
             width = "100%",
@@ -121,7 +120,7 @@ local function spawn_bar_window(ctx: any, output_name: string?, widgets: any)
         output = output_name,
     }, render)
 
-    -- Keep decorative under-bar corners click-through so they do not swallow clicks on windows below.
+    -- Keep decorative under-bar corners click-through so windows below stay clickable.
     local left_corner = ui.window({
         layer = "top",
         anchor = { "top", "left" },
@@ -134,7 +133,7 @@ local function spawn_bar_window(ctx: any, output_name: string?, widgets: any)
         namespace = "hati:barCorners",
         output = output_name,
     }, function()
-        local colors = ctx.appearance.colors:get()
+        local colors = theme.colors:get()
         return round_corner("top_left", sr, colors.ui_background)
     end)
 
@@ -150,7 +149,7 @@ local function spawn_bar_window(ctx: any, output_name: string?, widgets: any)
         namespace = "hati:barCorners",
         output = output_name,
     }, function()
-        local colors = ctx.appearance.colors:get()
+        local colors = theme.colors:get()
         return round_corner("top_right", sr, colors.ui_background)
     end)
 
@@ -161,22 +160,18 @@ local function spawn_bar_window(ctx: any, output_name: string?, widgets: any)
     end
 end
 
-local bar_panel = {}
+local bar = {
+    name = "bar",
+    start = function(): (() -> ())?
+        local widgets = widgets_mod.create()
+        local active_windows: { [string]: () -> () } = {}
 
-function bar_panel.create(ctx: any)
-    return {
-        name = "bar",
-        enabled = function()
-            return ctx.states.bar_open:get()
-        end,
-        start = function(shell: any)
-            local widgets = widgets_mod.create(shell)
-            local active_windows: { [string]: () -> () } = {}
+        local function sync_outputs()
+            local enabled = shell_state.bar:get()
+            local names = shell_state.outputs:get()
+            local wanted: { [string]: boolean } = {}
 
-            local function sync_outputs()
-                local names = shell.outputs:get()
-                local wanted: { [string]: boolean } = {}
-
+            if enabled then
                 if #names == 0 then
                     wanted["__default__"] = true
                 else
@@ -184,37 +179,37 @@ function bar_panel.create(ctx: any)
                         wanted[name] = true
                     end
                 end
-
-                for key, cleanup in pairs(active_windows) do
-                    if not wanted[key] then
-                        cleanup()
-                        active_windows[key] = nil
-                    end
-                end
-
-                for key in pairs(wanted) do
-                    if active_windows[key] == nil then
-                        local out_arg = if key == "__default__" then nil else key
-                        active_windows[key] = spawn_bar_window(shell, out_arg, widgets)
-                    end
-                end
             end
 
-            local stop_outputs = state.effect(function()
-                sync_outputs()
-                return nil
-            end)
-
-            return function()
-                stop_outputs()
-                for key, cleanup in pairs(active_windows) do
+            for key, cleanup in pairs(active_windows) do
+                if not wanted[key] then
                     cleanup()
                     active_windows[key] = nil
                 end
-                widgets.destroy()
             end
-        end,
-    }
-end
 
-return bar_panel
+            for key in pairs(wanted) do
+                if active_windows[key] == nil then
+                    local out_arg: string? = if key == "__default__" then nil else key
+                    active_windows[key] = spawn_bar_window(out_arg, widgets)
+                end
+            end
+        end
+
+        local stop_outputs = state.effect(function()
+            sync_outputs()
+            return nil
+        end)
+
+        return function()
+            stop_outputs()
+            for key, cleanup in pairs(active_windows) do
+                cleanup()
+                active_windows[key] = nil
+            end
+            widgets.destroy()
+        end
+    end,
+}
+
+return bar

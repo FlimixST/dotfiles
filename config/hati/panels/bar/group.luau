@@ -2,11 +2,13 @@
 
 local ui = require("@hati/ui")
 
+local theme = require("../../theme")
+
 local group = {}
 
-function group.wrap(colors: any, rounding: any, index: number, total: number, child: any): any
+function group.wrap(colors: theme.Palette, index: number, total: number, child: ui.Node): ui.Node
     local full_r = 999
-    local mid_r = rounding.unsharpen_more
+    local mid_r = theme.rounding.unsharpen_more
     local start_r = if total <= 1 or index == 1 then full_r else mid_r
     local end_r = if total <= 1 or index == total then full_r else mid_r
 

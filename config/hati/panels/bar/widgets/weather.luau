@@ -1,23 +1,30 @@
 --!strict
 
 local ui = require("@hati/ui")
-local bar_icons = require("../icons")
+
+local wm_helpers = require("../../../lib/wm_helpers")
+local weather_svc = require("../../../services/weather")
+local theme = require("../../../theme")
+local fonts = require("../../../theme/fonts")
+local icons = require("../../../theme/icons")
+
 local popup_mod = require("../popup")
-local weather_popup = require("../weather_popup")
+local weather_popup = require("../popups/weather")
 local anchor_mod = require("./anchor")
 
 local weather_widget = {}
 
-function weather_widget.create(ctx: any, popups: any)
+function weather_widget.create(popups: popup_mod.PopupManager)
     local popup_spec = weather_popup.spec()
     local boxes: { [string]: popup_mod.AnchorBox } = {}
 
     return {
-        render = function(output_name: string?, colors: any)
-            local w = ctx.weather.data:get()
+        render = function(output_name: string?, colors: theme.Palette): ui.Node
+            local w = weather_svc.data:get()
             local out_key = output_name or "__default__"
-            local key = "bar_weather_" .. out_key
+            local key = wm_helpers.output_key(out_key, "bar_weather")
             local box_ref, tracker = anchor_mod.tracker(boxes, out_key, key)
+            local icon_name, icon_filled = weather_popup.icon_for_code(w.w_code)
 
             return ui.row({
                 key = key,
@@ -29,16 +36,17 @@ function weather_widget.create(ctx: any, popups: any)
                     popups.set_hover(popup_spec, is_over, output_name, box_ref)
                 end,
                 on_right_click = function()
-                    ctx.weather.refresh()
+                    weather_svc.refresh()
                 end,
             }, {
                 tracker,
-                ui.icon(bar_icons.weather_for_code(w.w_code), {
-                    size = 16,
+                icons.node(icon_name, {
+                    size = 17,
                     color = colors.on_layer1,
+                    filled = icon_filled,
                 }),
                 ui.text(w.temp, {
-                    font = ctx.fonts.numbers,
+                    font = fonts.numbers,
                     font_size = 14,
                     color = colors.on_layer1,
                 }),

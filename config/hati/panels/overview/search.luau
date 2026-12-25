@@ -5,6 +5,14 @@ local fs = require("@hati/fs")
 local process = require("@hati/process")
 local state = require("@hati/state")
 local time = require("@hati/time")
+local ui = require("@hati/ui")
+local wm = require("@hati/wm")
+
+local config = require("../../config")
+local paths = require("../../lib/paths")
+local text = require("../../lib/text")
+local shell_state = require("../../services/shell_state")
+local math_eval = require("./math_eval")
 
 export type ResultKind = "app" | "math" | "clip" | "action" | "file" | "command" | "web" | "emoji"
 
@@ -22,7 +30,7 @@ export type SearchResult = {
     verb: string,
     icon: string,
     payload: string,
-    app_entry: any?,
+    app_entry: apps.AppEntry?,
     footer: boolean?,
     clip_id: string?,
     clip_image: ClipImageInfo?,
@@ -31,6 +39,16 @@ export type SearchResult = {
 export type PrefixStyle = {
     shape: string,
     icon: string,
+}
+
+export type SearchEngine = {
+    results: state.Signal<{ SearchResult }>,
+    clip_img_ver: state.Signal<number>,
+    clip_image_path: (r: SearchResult) -> string?,
+    reset: () -> (),
+    update: (query: string) -> (),
+    delete_clip: (line: string, query: string) -> (),
+    activate: (r: SearchResult, set_query: (string) -> (), close_fn: () -> ()) -> (),
 }
 
 local M = {}
@@ -46,84 +64,6 @@ local IMAGE_EXTS: { [string]: boolean } = {
     bmp = true,
     gif = true,
 }
-
-local function parse_clip_image(label: string): ClipImageInfo?
-    local size_str, ext, w_str, h_str = label:match("^%[%[ binary data (.-) (%a+) (%d+)x(%d+) %]%]$")
-    if size_str == nil or ext == nil or w_str == nil or h_str == nil then
-        return nil
-    end
-    local ext_lower = ext:lower()
-    if not IMAGE_EXTS[ext_lower] then
-        return nil
-    end
-    return {
-        ext = ext_lower,
-        size = size_str,
-        width = tonumber(w_str) or 0,
-        height = tonumber(h_str) or 0,
-    }
-end
-
-local function trim(s: string): string
-    return (s:gsub("^%s+", ""):gsub("%s+$", ""))
-end
-
-local function clean_prefix(q: string, pfx: string): string
-    if #q > 0 and q:sub(1, 1) == pfx then
-        return trim(q:sub(2))
-    end
-    return q
-end
-
-local function fuzzy_score(needle: string, hay_raw: string): number
-    if #needle == 0 or #hay_raw == 0 then
-        return -1
-    end
-    return apps.fuzzy_score(needle, hay_raw:lower())
-end
-
-local function url_encode(s: string): string
-    local out = s:gsub("([^%w%-_%.~])", function(c: string)
-        return string.format("%%%02X", c:byte(1))
-    end)
-    return out
-end
-
-local function looks_like_math(q: string): boolean
-    if #q == 0 then
-        return false
-    end
-    local first = q:sub(1, 1)
-    if first == "=" or first:match("%d") ~= nil then
-        return true
-    end
-    if first == "/" or first == ">" or first == ";" or first == ":" or first == "$" or first == "?" or first == "<" then
-        return false
-    end
-    return q:find("[%+%-%*/%^%%%(%)]") ~= nil and q:find("%d") ~= nil
-end
-
-function M.prefix_style(q: string): PrefixStyle
-    local c = if #q > 0 then q:sub(1, 1) else ""
-    if c == "/" then
-        return { shape = "pill", icon = "settings" }
-    elseif c == ">" then
-        return { shape = "clover_4", icon = "widget-2" }
-    elseif c == ";" then
-        return { shape = "gem", icon = "clipboard" }
-    elseif c == ":" then
-        return { shape = "sunny", icon = "smile-circle" }
-    elseif c == "=" then
-        return { shape = "puffy_diamond", icon = "calculator" }
-    elseif c == "$" then
-        return { shape = "pixel_circle", icon = "code" }
-    elseif c == "?" then
-        return { shape = "soft_burst", icon = "global" }
-    elseif c == "<" then
-        return { shape = "cookie_4", icon = "keyboard" }
-    end
-    return { shape = "cookie_7", icon = "magnifer" }
-end
 
 local BUILTIN_ACTIONS = {
     { id = "wallpaper", label = "/wallpaper", desc = "Open wallpaper selector" },
@@ -150,8 +90,39 @@ local EMOJI_LIST = {
     { code = "\\o/", name = "cheer celebrate" },
 }
 
+local function parse_clip_image(label: string): ClipImageInfo?
+    local size_str, ext, w_str, h_str = label:match("^%[%[ binary data (.-) (%a+) (%d+)x(%d+) %]%]$")
+    if size_str == nil or ext == nil or w_str == nil or h_str == nil then
+        return nil
+    end
+    local ext_lower = ext:lower()
+    if not IMAGE_EXTS[ext_lower] then
+        return nil
+    end
+    return {
+        ext = ext_lower,
+        size = size_str,
+        width = tonumber(w_str) or 0,
+        height = tonumber(h_str) or 0,
+    }
+end
+
+local function clean_prefix(q: string, pfx: string): string
+    if #q > 0 and q:sub(1, 1) == pfx then
+        return text.trim(q:sub(2))
+    end
+    return q
+end
+
+local function fuzzy_score(needle: string, hay_raw: string): number
+    if #needle == 0 or #hay_raw == 0 then
+        return -1
+    end
+    return apps.fuzzy_score(needle, hay_raw:lower())
+end
+
 local function percent_decode(s: string): string
-    local out = s:gsub("%%(%x%x)", function(hex: string)
+    local out = s:gsub("%%(%x%x)", function(hex: string): string
         local n = tonumber(hex, 16)
         if n == nil then
             return ""
@@ -161,27 +132,47 @@ local function percent_decode(s: string): string
     return out
 end
 
-local function copy_text(text: string)
-    process.spawn({
-        "sh",
-        "-c",
-        'printf "%s" "$1" | wl-copy',
-        "sh",
-        text,
-    })
+local function terminal_argv(extra: { string }): { string }
+    local argv: { string } = {}
+    local raw = config.apps.terminal
+    for part in raw:gmatch("%S+") do
+        argv[#argv + 1] = part
+    end
+    if #argv == 0 then
+        argv[1] = "kitty"
+    end
+    for _, arg in ipairs(extra) do
+        argv[#argv + 1] = arg
+    end
+    return argv
 end
 
-function M.create(ctx: any)
+function M.prefix_style(q: string): PrefixStyle
+    local c = if #q > 0 then q:sub(1, 1) else ""
+    if c == "/" then
+        return { shape = "pill", icon = "settings" }
+    elseif c == ">" then
+        return { shape = "clover_4", icon = "apps" }
+    elseif c == ";" then
+        return { shape = "gem", icon = "content_paste" }
+    elseif c == ":" then
+        return { shape = "sunny", icon = "mood" }
+    elseif c == "=" then
+        return { shape = "puffy_diamond", icon = "calculate" }
+    elseif c == "$" then
+        return { shape = "pixel_circle", icon = "code" }
+    elseif c == "?" then
+        return { shape = "soft_burst", icon = "public" }
+    end
+    return { shape = "cookie_7", icon = "search" }
+end
+
+function M.create(): SearchEngine
     local results_sig = state.signal({} :: { SearchResult })
-    local math_result = ""
-    local math_for = ""
-    local math_seq = 0
-    local math_timer: number? = nil
+    local clip_img_ver = state.signal(0)
 
     local clip_lines: { string } = {}
     local clip_loaded = false
-    local clip_img_ver = state.signal(0)
-    local clip_cache_dir = ctx.dirs.shell_cache .. "/clipboard"
     local clip_dir_ready = false
     local clip_img_paths: { [string]: string } = {}
     local clip_img_state: { [string]: string } = {}
@@ -197,16 +188,17 @@ function M.create(ctx: any)
     local file_timer: number? = nil
 
     local last_query = ""
-    local engine = {
-        results = results_sig,
-        clip_img_ver = clip_img_ver,
-    }
+
+    local function cancel_t(id: number?): nil
+        if id ~= nil then
+            time.cancel(id)
+        end
+        return nil
+    end
 
     local function pump_decode_queue()
         if not clip_dir_ready then
-            if not fs.exists(clip_cache_dir) then
-                fs.mkdir(clip_cache_dir)
-            end
+            paths.ensure_dir(paths.clip_cache)
             clip_dir_ready = true
         end
         while decode_active < MAX_DECODE_CONCURRENCY and #decode_queue > 0 do
@@ -216,6 +208,7 @@ function M.create(ctx: any)
             end
             clip_img_state[job.id] = "loading"
             decode_active += 1
+            -- CLI: cliphist - decode binary clipboard image to cache file for preview
             process.exec({
                 "sh",
                 "-c",
@@ -237,7 +230,7 @@ function M.create(ctx: any)
         end
     end
 
-    function engine.clip_image_path(r: SearchResult): string?
+    local function clip_image_path(r: SearchResult): string?
         local img = r.clip_image
         local cid = r.clip_id
         if img == nil or cid == nil or #cid == 0 then
@@ -247,7 +240,7 @@ function M.create(ctx: any)
         if cached ~= nil then
             return cached
         end
-        local path = clip_cache_dir .. "/" .. cid .. "." .. img.ext
+        local path = paths.clip_cache .. "/" .. cid .. "." .. img.ext
         if fs.exists(path) then
             clip_img_paths[cid] = path
             clip_img_state[cid] = "ready"
@@ -265,20 +258,13 @@ function M.create(ctx: any)
         return nil
     end
 
-    local function cancel_t(id: number?): nil
-        if id ~= nil then
-            time.cancel(id)
-        end
-        return nil
-    end
-
     local function load_recent_files()
         recent_loaded = true
         recent_files = {}
         local xdg = fs.env("XDG_DATA_HOME")
-        local base = if xdg and #xdg > 0 then xdg else (ctx.dirs.home .. "/.local/share")
+        local base = if xdg ~= nil and #xdg > 0 then xdg else (paths.home .. "/.local/share")
         local xml = fs.read(base .. "/recently-used.xbel")
-        if type(xml) ~= "string" or #xml == 0 then
+        if xml == nil or #xml == 0 then
             return
         end
         local found: { { mod: string, path: string } } = {}
@@ -313,9 +299,10 @@ function M.create(ctx: any)
 
     local function load_clipboard(cb: () -> ())
         clip_loaded = true
-        process.exec({ "cliphist", "list" }, function(ok: boolean, res: any)
+        -- CLI: cliphist - list clipboard history entries
+        process.exec({ "cliphist", "list" }, function(ok: boolean, res: process.ExecResult)
             clip_lines = {}
-            if ok and type(res) == "table" and type(res.stdout) == "string" then
+            if ok and type(res.stdout) == "string" then
                 for line in res.stdout:gmatch("[^\r\n]+") do
                     if #line > 0 then
                         clip_lines[#clip_lines + 1] = line
@@ -331,9 +318,9 @@ function M.create(ctx: any)
 
     local function file_row(path: string): SearchResult
         local name = path:match("([^/]+)$") or path
-        local home = ctx.dirs.home
+        local home = paths.home
         local dir = path:match("^(.*)/[^/]+$") or "/"
-        if home and #home > 0 and dir:sub(1, #home) == home then
+        if #home > 0 and dir:sub(1, #home) == home then
             dir = "~" .. dir:sub(#home + 1)
         end
         return {
@@ -341,14 +328,14 @@ function M.create(ctx: any)
             name = name,
             type_label = dir,
             verb = "Open",
-            icon = "file-text",
+            icon = "description",
             payload = path,
         }
     end
 
     local function rebuild(query: string)
         last_query = query
-        local q = trim(query)
+        local q = text.trim(query)
         if #q == 0 then
             results_sig:set({})
             return
@@ -413,7 +400,7 @@ function M.create(ctx: any)
                         name = img.ext:upper() .. " " .. tostring(img.width) .. "x" .. tostring(img.height),
                         type_label = "#" .. cid .. " - " .. img.size,
                         verb = "Copy",
-                        icon = "gallery",
+                        icon = "image",
                         payload = line,
                         clip_id = cid,
                         clip_image = img,
@@ -427,7 +414,7 @@ function M.create(ctx: any)
                         name = label,
                         type_label = "#" .. cid,
                         verb = "Copy",
-                        icon = "clipboard",
+                        icon = "content_paste",
                         payload = line,
                         clip_id = cid,
                     })
@@ -442,7 +429,7 @@ function M.create(ctx: any)
                         name = item.code .. "  " .. item.name,
                         type_label = "Kaomoji",
                         verb = "Copy",
-                        icon = "smile-circle",
+                        icon = "mood",
                         payload = item.code,
                     })
                 end
@@ -451,7 +438,7 @@ function M.create(ctx: any)
             if not recent_loaded then
                 load_recent_files()
             end
-            local needle = trim(q:sub(8)):lower()
+            local needle = text.trim(q:sub(8)):lower()
             for _, path in ipairs(recent_files) do
                 local base = path:match("([^/]+)$") or path
                 if #needle == 0 or fuzzy_score(needle, base) > 0 then
@@ -464,52 +451,23 @@ function M.create(ctx: any)
         elseif first == "/" then
             push_actions()
         else
-            local is_math = looks_like_math(q)
+            local is_math = math_eval.looks_like_math(q)
             local is_shell = first == "$"
             local is_web = first == "?"
 
             if is_math then
                 local expr = if first == "=" then clean_prefix(q, "=") else q
-                if #expr > 0 and expr ~= math_for then
-                    math_for = expr
-                    math_seq += 1
-                    local seq = math_seq
-                    math_timer = cancel_t(math_timer)
-                    math_timer = time.after(90, function()
-                        math_timer = nil
-                        process.exec({ "qalc", "-t", expr }, function(ok: boolean, res: any)
-                            if seq ~= math_seq then
-                                return
-                            end
-                            if ok and type(res) == "table" and type(res.stdout) == "string" then
-                                local val = trim(res.stdout:gsub("[\r\n]+", " "))
-                                if #val > 0 and val:lower():find("error", 1, true) == nil then
-                                    math_result = val
-                                else
-                                    math_result = ""
-                                end
-                            else
-                                math_result = ""
-                            end
-                            if last_query == query then
-                                rebuild(query)
-                            end
-                        end)
-                    end)
-                end
-                if #math_result > 0 then
+                local math_val = math_eval.eval(expr)
+                if math_val ~= nil and #math_val > 0 then
                     push({
                         kind = "math",
-                        name = math_result,
+                        name = math_val,
                         type_label = "Math result",
                         verb = "Copy",
-                        icon = "calculator",
-                        payload = math_result,
+                        icon = "calculate",
+                        payload = math_val,
                     })
                 end
-            else
-                math_result = ""
-                math_for = ""
             end
 
             if is_shell then
@@ -532,7 +490,7 @@ function M.create(ctx: any)
                         name = term,
                         type_label = "Web search",
                         verb = "Search",
-                        icon = "global",
+                        icon = "public",
                         payload = term,
                     })
                 end
@@ -549,7 +507,7 @@ function M.create(ctx: any)
                     name = e.name,
                     type_label = "App",
                     verb = "Open",
-                    icon = e.icon or "",
+                    icon = e.icon,
                     payload = e.id,
                     app_entry = e,
                 })
@@ -581,6 +539,7 @@ function M.create(ctx: any)
                         file_timer = cancel_t(file_timer)
                         file_timer = time.after(140, function()
                             file_timer = nil
+                            -- CLI: fd - search files under home directory
                             process.exec({
                                 "fd",
                                 "--max-results",
@@ -590,13 +549,13 @@ function M.create(ctx: any)
                                 "--ignore-case",
                                 "--fixed-strings",
                                 app_needle,
-                                ctx.dirs.home,
-                            }, function(ok: boolean, res: any)
+                                paths.home,
+                            }, function(ok: boolean, res: process.ExecResult)
                                 if seq ~= file_seq then
                                     return
                                 end
                                 file_hits = {}
-                                if ok and type(res) == "table" and type(res.stdout) == "string" then
+                                if ok and type(res.stdout) == "string" then
                                     for line in res.stdout:gmatch("[^\r\n]+") do
                                         if #line > 0 then
                                             file_hits[#file_hits + 1] = line
@@ -625,7 +584,7 @@ function M.create(ctx: any)
                     name = e.name,
                     type_label = "App",
                     verb = "Open",
-                    icon = e.icon or "",
+                    icon = e.icon,
                     payload = e.id,
                     app_entry = e,
                 })
@@ -648,7 +607,7 @@ function M.create(ctx: any)
                     name = q,
                     type_label = "Web search",
                     verb = "Search",
-                    icon = "global",
+                    icon = "public",
                     payload = q,
                     footer = true,
                 })
@@ -658,28 +617,22 @@ function M.create(ctx: any)
         results_sig:set(out)
     end
 
-    function engine.reset()
+    local function reset()
         last_query = ""
         clip_loaded = false
+        recent_loaded = false
         for id, st in pairs(clip_img_state) do
             if st == "error" then
                 clip_img_state[id] = nil
             end
         end
-        math_result = ""
-        math_for = ""
         file_hits = {}
         file_for = ""
-        math_timer = cancel_t(math_timer)
         file_timer = cancel_t(file_timer)
         results_sig:set({})
     end
 
-    function engine.update(query: string)
-        rebuild(query)
-    end
-
-    function engine.delete_clip(line: string, query: string)
+    local function delete_clip(line: string, query: string)
         local tab = line:find("\t", 1, true)
         local cid = if tab then line:sub(1, tab - 1) else nil
         if cid ~= nil then
@@ -690,6 +643,7 @@ function M.create(ctx: any)
                 fs.remove(cached)
             end
         end
+        -- CLI: cliphist - remove entry from clipboard history
         process.exec({
             "sh",
             "-c",
@@ -702,7 +656,7 @@ function M.create(ctx: any)
         end)
     end
 
-    function engine.activate(r: SearchResult, set_query: (string) -> (), close_fn: () -> ())
+    local function activate(r: SearchResult, set_query: (string) -> (), close_fn: () -> ())
         if r.kind == "action" and r.payload == "recent" then
             set_query("/recent ")
             return
@@ -711,71 +665,97 @@ function M.create(ctx: any)
         if r.kind == "app" and r.app_entry ~= nil then
             local entry = r.app_entry
             if entry.terminal then
-                local cfg = ctx.config.options:peek()
-                local term = if cfg and cfg.apps and cfg.apps.terminal then cfg.apps.terminal else "ghostty"
-                local cmd = (entry.exec or ""):gsub("%%[fFuUdDnNickvm]", "")
-                process.spawn({ term, "-e", "sh", "-c", cmd }, { detached = true })
+                local cmd = entry.exec:gsub("%%[fFuUdDnNickvm]", "")
+                -- CLI: terminal - launch terminal desktop entry
+                process.spawn(terminal_argv({ "-e", "sh", "-c", cmd }), { detached = true })
             else
                 apps.launch(entry)
             end
             close_fn()
         elseif r.kind == "math" or r.kind == "emoji" then
-            copy_text(r.payload)
+            ui.clipboard_set(r.payload)
             close_fn()
         elseif r.kind == "clip" then
-            process.spawn({
-                "sh",
-                "-c",
-                'printf "%s" "$1" | cliphist decode | wl-copy',
-                "sh",
-                r.payload,
-            })
+            if r.clip_image ~= nil then
+                -- CLI: cliphist, wl-copy - decode and copy binary clipboard image
+                process.spawn({
+                    "sh",
+                    "-c",
+                    'printf "%s" "$1" | cliphist decode | wl-copy',
+                    "sh",
+                    r.payload,
+                })
+            else
+                -- CLI: cliphist - decode text clipboard entry before setting clipboard
+                process.exec({
+                    "sh",
+                    "-c",
+                    'printf "%s" "$1" | cliphist decode',
+                    "sh",
+                    r.payload,
+                }, function(ok: boolean, res: process.ExecResult)
+                    if ok and type(res.stdout) == "string" then
+                        ui.clipboard_set(res.stdout)
+                    end
+                end)
+            end
             close_fn()
         elseif r.kind == "file" then
+            -- CLI: xdg-open - open file with default desktop handler
             process.spawn({ "xdg-open", r.payload }, { detached = true })
             close_fn()
         elseif r.kind == "command" then
             local cmd = r.payload
             if cmd:sub(1, 4) == "sudo" then
-                local cfg = ctx.config.options:peek()
-                local term = if cfg and cfg.apps and cfg.apps.terminal then cfg.apps.terminal else "ghostty"
-                process.spawn({ term, "-e", "bash", "-c", cmd .. "; exec bash" }, { detached = true })
+                -- CLI: terminal - run privileged command in interactive shell
+                process.spawn(terminal_argv({ "-e", "sh", "-c", cmd .. "; exec sh" }), { detached = true })
             else
-                process.spawn({ "bash", "-c", cmd }, { detached = true })
+                -- CLI: sh - run shell command from launcher
+                process.spawn({ "sh", "-c", cmd }, { detached = true })
             end
             close_fn()
         elseif r.kind == "web" then
-            local url = "https://www.google.com/search?q=" .. url_encode(r.payload)
+            local url = "https://www.google.com/search?q=" .. text.url_encode(r.payload)
+            -- CLI: xdg-open - open web search URL in default browser
             process.spawn({ "xdg-open", url }, { detached = true })
             close_fn()
         elseif r.kind == "action" then
             local act = r.payload
             if act == "wallpaper" then
                 close_fn()
-                ctx.states.open("wallpaper_selector_open", true)
+                shell_state.open("wallpaper_selector", true)
             elseif act == "screenshot" then
                 close_fn()
-                ctx.states.open("region_selector_open", false)
+                shell_state.open("region_selector", false)
             elseif act == "osk" then
                 close_fn()
-                ctx.states.toggle("osk_open", false)
+                shell_state.toggle("osk", false)
             elseif act == "sidebar" then
                 close_fn()
-                ctx.states.open("sidebar_right_open", true)
+                shell_state.open("sidebar_right", true)
             elseif act == "reload" then
                 close_fn()
-                ctx.states.refresh_bar()
+                wm.reload()
             elseif act == "wipeclipboard" then
                 clip_img_paths = {}
                 clip_img_state = {}
                 clip_dir_ready = false
-                process.spawn({ "sh", "-c", 'cliphist wipe && rm -rf "$1"', "sh", clip_cache_dir })
+                -- CLI: cliphist - wipe clipboard history database and image cache
+                process.spawn({ "sh", "-c", 'cliphist wipe && rm -rf "$1"', "sh", paths.clip_cache })
                 close_fn()
             end
         end
     end
 
-    return engine
+    return {
+        results = results_sig,
+        clip_img_ver = clip_img_ver,
+        clip_image_path = clip_image_path,
+        reset = reset,
+        update = rebuild,
+        delete_clip = delete_clip,
+        activate = activate,
+    }
 end
 
 return M

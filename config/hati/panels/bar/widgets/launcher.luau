@@ -1,17 +1,22 @@
 --!strict
 
 local ui = require("@hati/ui")
-local bar_icons = require("../icons")
+
+local wm_helpers = require("../../../lib/wm_helpers")
+local shell_state = require("../../../services/shell_state")
+local theme = require("../../../theme")
+local icons = require("../../../theme/icons")
 
 local launcher = {}
 
-function launcher.create(ctx: any)
+function launcher.create()
     return {
-        render = function(_output_name: string?, colors: any)
-            local key = "bar_launcher_btn"
+        render = function(output_name: string?, colors: theme.Palette): ui.Node
+            local out_key = output_name or "__default__"
+            local key = wm_helpers.output_key(out_key, "bar_launcher_btn")
             local inter = ui.interaction(key)
-            local open = ctx.states.overview_open:get()
-            local bg = if inter.pressed
+            local open = shell_state.overview:get()
+            local bg: ui.Color? = if inter.pressed
                 then colors.layer1_active
                 elseif inter.hovered then colors.layer1_hover
                 elseif open then colors.secondary_container
@@ -27,11 +32,11 @@ function launcher.create(ctx: any)
                 align = "center",
                 cursor = "pointer",
                 on_click = function()
-                    ctx.states.toggle("overview_open", true)
+                    shell_state.toggle("overview", true)
                 end,
             }, {
-                ui.icon(bar_icons.search, {
-                    size = 16,
+                icons.node("search", {
+                    size = 17,
                     color = colors.on_layer0,
                 }),
             })

@@ -1,11 +1,16 @@
 --!strict
 
 local ui = require("@hati/ui")
+
 local popup_mod = require("../popup")
 
 local anchor = {}
 
-function anchor.tracker(boxes: { [string]: popup_mod.AnchorBox }, out_key: string, key: string): (popup_mod.AnchorBox, any)
+function anchor.tracker(
+    boxes: { [string]: popup_mod.AnchorBox },
+    out_key: string,
+    key: string
+): (popup_mod.AnchorBox, ui.Node)
     local box_ref = boxes[out_key]
     if box_ref == nil then
         box_ref = { x = 0, y = 0, w = 0, h = 0 }

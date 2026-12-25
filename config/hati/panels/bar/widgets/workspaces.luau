@@ -2,14 +2,20 @@
 
 local state = require("@hati/state")
 local ui = require("@hati/ui")
+local wm = require("@hati/wm")
+
+local config = require("../../../config")
+local wm_helpers = require("../../../lib/wm_helpers")
+local shell_state = require("../../../services/shell_state")
+local theme = require("../../../theme")
+local fonts = require("../../../theme/fonts")
 
 local workspaces = {}
 
-function workspaces.create(ctx: any)
-    local wm = ctx.services.wm()
-    local hovered_by_out: { [string]: any } = {}
+function workspaces.create()
+    local hovered_by_out: { [string]: state.Signal<number?> } = {}
 
-    local function get_hovered_sig(out_key: string)
+    local function get_hovered_sig(out_key: string): state.Signal<number?>
         local sig = hovered_by_out[out_key]
         if sig == nil then
             sig = state.signal(nil :: number?)
@@ -19,13 +25,13 @@ function workspaces.create(ctx: any)
     end
 
     return {
-        render = function(output_name: string?, colors: any)
-            local shown = 10
-            local list = wm.workspaces:get() or {}
+        render = function(output_name: string?, colors: theme.Palette): ui.Node
+            local shown = math.max(1, config.bar.workspaces_shown)
+            local list = wm.workspaces:get()
             local out_key = output_name or "__default__"
             local hovered_sig = get_hovered_sig(out_key)
 
-            local by_id: { [number]: any } = {}
+            local by_id: { [number]: wm.Workspace } = {}
             local active_id = 1
             for _, ws in ipairs(list) do
                 if type(ws.id) == "number" then
@@ -41,22 +47,26 @@ function workspaces.create(ctx: any)
             local start_id = group_idx * shown + 1
             local active_slot = math.clamp(active_id - start_id, 0, shown - 1)
             local btn_w = 26
-            local occupied_bg = ctx.color_utils.transparentize(colors.secondary_container, 0.35)
+            local occupied_bg = ui.with_alpha(colors.secondary_container, 0.65)
 
             local hovered_slot = hovered_sig:get()
-            local lead_spec = { stiffness = 620, damping = 0.9 }
-            local trail_spec = { stiffness = 240, damping = 0.9 }
-            local fade_spec = { stiffness = 420, damping = 1.0 }
+            local lead_spec: ui.SpringSpec = { stiffness = 620, damping = 0.9 }
+            local trail_spec: ui.SpringSpec = { stiffness = 240, damping = 0.9 }
+            local fade_spec: ui.SpringSpec = { stiffness = 420, damping = 1.0 }
 
-            local act_lead = ui.spring("ws_al_" .. out_key, active_slot, lead_spec)
-            local act_trail = ui.spring("ws_at_" .. out_key, active_slot, trail_spec)
+            local act_lead = ui.spring(wm_helpers.output_key(out_key, "ws_al"), active_slot, lead_spec)
+            local act_trail = ui.spring(wm_helpers.output_key(out_key, "ws_at"), active_slot, trail_spec)
             local hov_target = if hovered_slot ~= nil then hovered_slot else active_slot
-            local hov_lead = ui.spring("ws_hl_" .. out_key, hov_target, lead_spec)
-            local hov_trail = ui.spring("ws_ht_" .. out_key, hov_target, trail_spec)
-            local hov_alpha = ui.spring("ws_ha_" .. out_key, if hovered_slot ~= nil then 0.24 else 0, fade_spec)
+            local hov_lead = ui.spring(wm_helpers.output_key(out_key, "ws_hl"), hov_target, lead_spec)
+            local hov_trail = ui.spring(wm_helpers.output_key(out_key, "ws_ht"), hov_target, trail_spec)
+            local hov_alpha = ui.spring(
+                wm_helpers.output_key(out_key, "ws_ha"),
+                if hovered_slot ~= nil then 0.24 else 0,
+                fade_spec
+            )
 
-            local slots: { any } = {}
-            local bg_slots: { any } = {}
+            local slots: { ui.Node } = {}
+            local bg_slots: { ui.Node } = {}
             for i = 0, shown - 1 do
                 local ws_id = start_id + i
                 local ws = by_id[ws_id]
@@ -95,14 +105,14 @@ function workspaces.create(ctx: any)
                     align = "center",
                 }, {
                     ui.text(tostring(ws_id), {
-                        font = if is_active then ctx.fonts.title else ctx.fonts.numbers,
+                        font = if is_active then fonts.title else fonts.numbers,
                         font_size = 14,
                         color = fg,
                     }),
                 })
 
                 slots[#slots + 1] = ui.box({
-                    key = "bar_ws_" .. out_key .. "_" .. tostring(ws_id),
+                    key = wm_helpers.output_key(out_key, "bar_ws_" .. tostring(ws_id)),
                     width = btn_w,
                     height = btn_w,
                     justify = "center",
@@ -119,14 +129,14 @@ function workspaces.create(ctx: any)
                         wm.focus_workspace(ws_id)
                     end,
                     on_right_click = function()
-                        ctx.states.toggle("overview_open", true)
+                        shell_state.toggle("overview", true)
                     end,
                 }, inner)
             end
 
             local strip_w = shown * btn_w
             local strip_row = ui.row({
-                key = "bar_workspaces_strip_" .. out_key,
+                key = wm_helpers.output_key(out_key, "bar_workspaces_strip"),
                 width = strip_w,
                 height = btn_w,
                 gap = 0,
@@ -143,7 +153,7 @@ function workspaces.create(ctx: any)
             local pill_h = btn_w - 4
             local pill_r = pill_h * 0.5
             local indicators = ui.canvas({
-                key = "ws_trail_canvas_" .. out_key,
+                key = wm_helpers.output_key(out_key, "ws_trail_canvas"),
                 position = "absolute",
                 left = 0,
                 top = 0,
@@ -164,7 +174,7 @@ function workspaces.create(ctx: any)
                         box.y + 2,
                         math.max(pill_h, hx1 - hx0),
                         pill_h,
-                        ctx.color_utils.apply_alpha(colors.primary, hov_alpha),
+                        ui.with_alpha(colors.primary, hov_alpha),
                         { radius = pill_r }
                     )
                 end

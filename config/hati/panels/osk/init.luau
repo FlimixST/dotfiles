@@ -4,9 +4,12 @@ local process = require("@hati/process")
 local state = require("@hati/state")
 local time = require("@hati/time")
 local ui = require("@hati/ui")
-local sheet_motion = require("../../core/sheet_motion")
 
-local osk = {}
+local shell_state = require("../../services/shell_state")
+local theme = require("../../theme")
+local fonts = require("../../theme/fonts")
+local icons = require("../../theme/icons")
+local sheet = require("../../ui/sheet")
 
 type KeyDef = {
     label: string,
@@ -17,6 +20,15 @@ type KeyDef = {
     mod: boolean?,
     icon: string?,
 }
+
+local BASE_W = 45
+local BASE_H = 45
+local KEY_GAP = 5
+local KEYS_W = 15 * BASE_W + 14 * KEY_GAP
+local KEYS_H = 32 + 5 * BASE_H + 5 * KEY_GAP
+local SHEET_W = KEYS_W + 20
+local SHEET_H = KEYS_H + 20
+local SHIFT_DOUBLE_TAP_MS = 350
 
 local WIDTH_MULT: { [string]: number } = {
     normal = 1.0,
@@ -90,7 +102,7 @@ local ROWS: { { KeyDef } } = {
         { label = "l", shift = "L", shape = "normal", code = 38 },
         { label = ";", shift = ":", shape = "normal", code = 39 },
         { label = "'", shift = '"', shape = "normal", code = 40 },
-        { label = "Enter", shape = "expand", code = 28, icon = "reply" },
+        { label = "Enter", shape = "expand", code = 28, icon = "keyboard_return" },
     },
     {
         { label = "Shift", shift = "Shift", caps = "Caps", shape = "shift", code = 42, mod = true },
@@ -119,327 +131,251 @@ local ROWS: { { KeyDef } } = {
 
 local ALL_MOD_CODES = { 42, 54, 29, 97, 56, 100, 125 }
 
-local function ydo_key(code: number, down: boolean)
+local function inject_key(code: number, down: boolean)
+    -- CLI: ydotool - inject key events until hati exposes virtual keyboard
     process.spawn({ "ydotool", "key", tostring(code) .. ":" .. (if down then "1" else "0") })
 end
 
-local function ydo_release_all()
+local function release_all_mods()
     local args: { string } = { "ydotool", "key" }
     for _, c in ipairs(ALL_MOD_CODES) do
         args[#args + 1] = tostring(c) .. ":0"
     end
+    -- CLI: ydotool - inject key events until hati exposes virtual keyboard
     process.spawn(args)
 end
 
-function osk.create(ctx: any)
-    return {
-        name = "osk",
-        enabled = function()
-            return true
-        end,
-        start = function(shell: any)
-            local win: any = nil
-            local open_sig = state.signal(false)
-            local content_sig = state.signal(false)
-            local shift_mode_sig = state.signal(0) -- 0 = off, 1 = shift, 2 = caps
-            local held_mods_sig = state.signal({} :: { [number]: boolean })
+local function start(): (() -> ())?
+    -- 0 = off, 1 = shift, 2 = caps
+    local shift_mode_sig = state.signal(0)
+    local held_mods_sig = state.signal({} :: { [number]: boolean })
+    local last_shift_tap = 0
 
-            local last_shift_tap = 0
-            local launch_timer: number? = nil
-            local content_timer: number? = nil
-            local destroy_timer: number? = nil
+    local function release_modifiers()
+        local had_active = shift_mode_sig:peek() ~= 0 or next(held_mods_sig:peek()) ~= nil
+        shift_mode_sig:set(0)
+        held_mods_sig:set({})
+        if had_active then
+            release_all_mods()
+        end
+    end
 
-            local function cancel_t(id: number?): nil
-                if id ~= nil then
-                    time.cancel(id)
-                end
-                return nil
-            end
-
-            local function release_modifiers()
+    local function toggle_shift(code: number)
+        local now = time.now()
+        local cur = shift_mode_sig:peek()
+        if cur == 0 then
+            shift_mode_sig:set(1)
+            inject_key(code, true)
+            last_shift_tap = now
+        elseif cur == 1 then
+            if (now - last_shift_tap) < SHIFT_DOUBLE_TAP_MS then
+                shift_mode_sig:set(2)
+            else
                 shift_mode_sig:set(0)
-                held_mods_sig:set({})
-                ydo_release_all()
+                inject_key(42, false)
+                inject_key(54, false)
+            end
+        else
+            shift_mode_sig:set(0)
+            inject_key(42, false)
+            inject_key(54, false)
+        end
+    end
+
+    local function handle_key_press(kd: KeyDef)
+        if kd.code == nil then
+            return
+        end
+        local code = kd.code
+        if code == 42 or code == 54 then
+            toggle_shift(code)
+            return
+        end
+        if code == 58 then
+            local next_m = if shift_mode_sig:peek() == 2 then 0 else 2
+            shift_mode_sig:set(next_m)
+            inject_key(42, next_m == 2)
+            return
+        end
+        if kd.mod then
+            local mods = table.clone(held_mods_sig:peek())
+            local next_on = not (mods[code] == true)
+            mods[code] = next_on
+            held_mods_sig:set(mods)
+            inject_key(code, next_on)
+            return
+        end
+        inject_key(code, true)
+    end
+
+    local function handle_key_release(kd: KeyDef)
+        if kd.code == nil or kd.mod then
+            return
+        end
+        inject_key(kd.code, false)
+        if shift_mode_sig:peek() == 1 then
+            shift_mode_sig:set(0)
+            inject_key(42, false)
+            inject_key(54, false)
+        end
+    end
+
+    local stop_release_watch = shell_state.osk:watch(function(is_open: boolean)
+        if not is_open then
+            release_modifiers()
+        end
+    end)
+
+    local ctrl = sheet.controller({
+        key = "osk",
+        open_signal = shell_state.osk,
+        content_delay_ms = 80,
+        motion_opts = {
+            closed_sx = 0.85,
+            shift_max = 14,
+        },
+        window_options = function(): ui.WindowOptions
+            return {
+                layer = "overlay",
+                anchor = { "bottom" },
+                exclusive_zone = 0,
+                keyboard = "none",
+                width = SHEET_W + 80,
+                height = SHEET_H + 64,
+                namespace = "hati:osk",
+            }
+        end,
+        on_after_close = release_modifiers,
+        render = function(_win: ui.Window, anim: sheet.SheetMotion, _is_open: boolean): ui.Node?
+            local colors = theme.colors:get()
+            local shift_mode = shift_mode_sig:get()
+            local held_mods = held_mods_sig:get()
+
+            if not anim.visible then
+                return ui.box({ width = "100%", height = "100%" })
             end
 
-            local function destroy_win()
-                launch_timer = cancel_t(launch_timer)
-                content_timer = cancel_t(content_timer)
-                destroy_timer = cancel_t(destroy_timer)
-                release_modifiers()
-                if win ~= nil then
-                    pcall(function()
-                        win:delete()
-                    end)
-                    win = nil
-                end
+            local alpha = anim.alpha
+            local c_alpha = anim.content_alpha
+            local function fade(c: theme.RGBA): theme.RGBA
+                return ui.with_alpha(c, c_alpha)
             end
 
-            local function start_open_sequence()
-                destroy_timer = cancel_t(destroy_timer)
-                open_sig:set(true)
-                content_timer = cancel_t(content_timer)
-                content_timer = time.after(80, function()
-                    content_timer = nil
-                    if open_sig:get() then
-                        content_sig:set(true)
-                    end
-                end)
-            end
+            local cur_w = anim.w(SHEET_W, 48)
+            local cur_h = anim.h(SHEET_H, 32)
+            local shift_px = anim.shift_px
 
-            local function toggle_shift(code: number)
-                local now = os.clock()
-                local cur = shift_mode_sig:peek()
-                if cur == 0 then
-                    shift_mode_sig:set(1)
-                    ydo_key(code, true)
-                    last_shift_tap = now
-                elseif cur == 1 then
-                    if (now - last_shift_tap) < 0.35 then
-                        shift_mode_sig:set(2)
-                    else
-                        shift_mode_sig:set(0)
-                        ydo_key(42, false)
-                        ydo_key(54, false)
-                    end
-                else
-                    shift_mode_sig:set(0)
-                    ydo_key(42, false)
-                    ydo_key(54, false)
-                end
-            end
+            local key_rows: { ui.Node } = {}
+            for r_idx, row in ipairs(ROWS) do
+                local row_nodes: { ui.Node } = {}
+                for k_idx, kd in ipairs(row) do
+                    local kkey = "osk_k_" .. tostring(r_idx) .. "_" .. tostring(k_idx)
+                    local inter = ui.interaction(kkey)
+                    local is_shift_key = (kd.code == 42 or kd.code == 54)
+                    local is_caps_key = (kd.code == 58)
+                    local toggled = if is_shift_key
+                        then shift_mode > 0
+                        elseif is_caps_key then shift_mode == 2
+                        elseif kd.mod and kd.code ~= nil then held_mods[kd.code] == true
+                        else false
 
-            local function handle_key_press(kd: KeyDef)
-                if kd.code == nil then
-                    return
-                end
-                local code = kd.code
-                if code == 42 or code == 54 then
-                    toggle_shift(code)
-                    return
-                end
-                if code == 58 then
-                    local next_m = if shift_mode_sig:peek() == 2 then 0 else 2
-                    shift_mode_sig:set(next_m)
-                    ydo_key(42, next_m == 2)
-                    return
-                end
-                if kd.mod then
-                    local mods = table.clone(held_mods_sig:peek())
-                    local next_on = not (mods[code] == true)
-                    mods[code] = next_on
-                    held_mods_sig:set(mods)
-                    ydo_key(code, next_on)
-                    return
-                end
-                ydo_key(code, true)
-            end
+                    local kbg = if toggled
+                        then colors.primary
+                        elseif inter.pressed then colors.layer1_active
+                        elseif inter.hovered then colors.layer1_hover
+                        else colors.layer1
+                    local kfg = if toggled then colors.on_primary else colors.on_layer1
 
-            local function handle_key_release(kd: KeyDef)
-                if kd.code == nil or kd.mod then
-                    return
-                end
-                ydo_key(kd.code, false)
-                if shift_mode_sig:peek() == 1 then
-                    shift_mode_sig:set(0)
-                    ydo_key(42, false)
-                    ydo_key(54, false)
-                end
-            end
+                    local kh = if kd.shape == "fn" then 32 else BASE_H
+                    local fill = (kd.shape == "space" or kd.shape == "expand")
+                    local kw: number? = if fill
+                        then nil
+                        else math.floor(BASE_W * (WIDTH_MULT[kd.shape] or 1.0) + 0.5)
 
-            local function open_win()
-                destroy_timer = cancel_t(destroy_timer)
-                if win ~= nil then
-                    start_open_sequence()
-                    return
-                end
+                    local display_text = if shift_mode == 2
+                        then (kd.caps or kd.shift or kd.label)
+                        elseif shift_mode == 1 then (kd.shift or kd.label)
+                        else kd.label
 
-                open_sig:set(false)
-                content_sig:set(false)
+                    local content: ui.Node = if kd.icon ~= nil
+                        then icons.node(kd.icon, {
+                            size = 20,
+                            color = fade(kfg),
+                        })
+                        else ui.text(display_text, {
+                            font = if kd.shape == "fn" then fonts.medium else fonts.main,
+                            font_size = if kd.shape == "fn" then 13 elseif #display_text > 1 then 14 else 16,
+                            color = fade(kfg),
+                        })
 
-                local base_w = 45
-                local base_h = 45
-                local key_gap = 5
-                local keys_w = 15 * base_w + 14 * key_gap
-                local keys_h = 32 + 5 * base_h + 5 * key_gap
-                local sheet_w = keys_w + 20
-                local sheet_h = keys_h + 20
-
-                win = ui.window({
-                    layer = "overlay",
-                    anchor = { "bottom" },
-                    exclusive_zone = 0,
-                    keyboard = "none",
-                    width = sheet_w + 80,
-                    height = sheet_h + 64,
-                    namespace = "hati:osk",
-                }, function()
-                    local is_open = open_sig:get()
-                    local show_content = content_sig:get()
-                    local colors = shell.appearance.colors:get()
-                    local rounding = shell.appearance.rounding
-                    local shift_mode = shift_mode_sig:get()
-                    local held_mods = held_mods_sig:get()
-
-                    local anim = sheet_motion("osk", is_open, show_content, {
-                        closed_sx = 0.85,
-                        shift_max = 14,
-                    })
-                    if not anim.visible then
-                        return ui.box({ width = "100%", height = "100%" })
-                    end
-                    local alpha = anim.alpha
-                    local c_alpha = anim.content_alpha
-                    local function fade(c: { number }): { number }
-                        return shell.color_utils.apply_alpha(c, c_alpha)
-                    end
-
-                    local cur_w = anim.w(sheet_w, 48)
-                    local cur_h = anim.h(sheet_h, 32)
-                    local shift_px = anim.shift_px
-
-                    local key_rows: { any } = {}
-                    for r_idx, row in ipairs(ROWS) do
-                        local row_nodes: { any } = {}
-                        for k_idx, kd in ipairs(row) do
-                            local kkey = "osk_k_" .. tostring(r_idx) .. "_" .. tostring(k_idx)
-                            local inter = ui.interaction(kkey)
-                            local is_shift_key = (kd.code == 42 or kd.code == 54)
-                            local is_caps_key = (kd.code == 58)
-                            local toggled = if is_shift_key
-                                then shift_mode > 0
-                                elseif is_caps_key then shift_mode == 2
-                                elseif kd.mod and kd.code ~= nil then held_mods[kd.code] == true
-                                else false
-
-                            local kbg = if toggled
-                                then colors.primary
-                                elseif inter.pressed then colors.layer1_active
-                                elseif inter.hovered then colors.layer1_hover
-                                else colors.layer1
-                            local kfg = if toggled then colors.on_primary else colors.on_layer1
-
-                            local kh = if kd.shape == "fn" then 32 else base_h
-                            local fill = (kd.shape == "space" or kd.shape == "expand")
-                            local kw: number? = if fill
-                                then nil
-                                else math.floor(base_w * (WIDTH_MULT[kd.shape] or 1.0) + 0.5)
-
-                            local display_text = if shift_mode == 2
-                                then (kd.caps or kd.shift or kd.label)
-                                elseif shift_mode == 1 then (kd.shift or kd.label)
-                                else kd.label
-
-                            local content: any = if kd.icon ~= nil
-                                then ui.icon(shell.icon_pack.get(kd.icon, "broken"), {
-                                    size = 20,
-                                    color = fade(kfg),
-                                })
-                                else ui.text(display_text, {
-                                    font = if kd.shape == "fn" then shell.fonts.medium else shell.fonts.main,
-                                    font_size = if kd.shape == "fn" then 13 elseif #display_text > 1 then 14 else 16,
-                                    color = fade(kfg),
-                                })
-
-                            row_nodes[#row_nodes + 1] = ui.box({
-                                key = kkey,
-                                flex = if fill then 1 else nil,
-                                width = kw,
-                                height = kh,
-                                radius = rounding.small,
-                                background = fade(kbg),
-                                justify = "center",
-                                align = "center",
-                                cursor = "pointer",
-                                on_press = function()
-                                    handle_key_press(kd)
-                                end,
-                                on_release = function()
-                                    handle_key_release(kd)
-                                end,
-                            }, { content })
-                        end
-                        key_rows[#key_rows + 1] = ui.row({
-                            width = keys_w,
-                            gap = key_gap,
-                            align = "center",
-                        }, row_nodes)
-                    end
-
-                    local inner_content: any = nil
-                    if c_alpha > 0.01 then
-                        inner_content = ui.column({
-                            width = keys_w,
-                            height = keys_h,
-                            gap = key_gap,
-                            margin_top = shift_px,
-                        }, key_rows)
-                    end
-
-                    local sheet = ui.box({
-                        key = "osk_sheet_card",
-                        width = cur_w,
-                        height = cur_h,
-                        padding = 10,
-                        radius = rounding.window,
-                        background = shell.color_utils.apply_alpha(colors.ui_background, alpha),
-                        border_width = 1,
-                        border_color = shell.color_utils.apply_alpha(colors.layer0_border, alpha * 0.35),
-                        clip = true,
+                    row_nodes[#row_nodes + 1] = ui.box({
+                        key = kkey,
+                        flex = if fill then 1 else nil,
+                        width = kw,
+                        height = kh,
+                        radius = theme.rounding.small,
+                        background = fade(kbg),
                         justify = "center",
                         align = "center",
-                        shadow = {
-                            blur = 18,
-                            offset_y = 6,
-                            color = { 0, 0, 0, math.floor(115 * alpha) },
-                        },
-                    }, inner_content)
-
-                    return ui.column({
-                        width = "100%",
-                        height = "100%",
-                        padding_bottom = 24,
-                        justify = "end",
-                        align = "center",
-                    }, sheet)
-                end)
-
-                launch_timer = cancel_t(launch_timer)
-                launch_timer = time.after(16, function()
-                    launch_timer = nil
-                    if shell.states.osk_open:get() then
-                        start_open_sequence()
-                    end
-                end)
-            end
-
-            local stop_effect = state.effect(function()
-                local want = shell.states.osk_open:get()
-                if want then
-                    open_win()
-                else
-                    launch_timer = cancel_t(launch_timer)
-                    content_timer = cancel_t(content_timer)
-                    content_sig:set(false)
-                    open_sig:set(false)
-                    release_modifiers()
-                    destroy_timer = cancel_t(destroy_timer)
-                    destroy_timer = time.after(260, function()
-                        destroy_timer = nil
-                        if not shell.states.osk_open:get() then
-                            destroy_win()
-                        end
-                    end)
+                        cursor = "pointer",
+                        on_press = function()
+                            handle_key_press(kd)
+                        end,
+                        on_release = function()
+                            handle_key_release(kd)
+                        end,
+                    }, { content })
                 end
-                return nil
-            end)
-
-            return function()
-                stop_effect()
-                destroy_win()
+                key_rows[#key_rows + 1] = ui.row({
+                    width = KEYS_W,
+                    gap = KEY_GAP,
+                    align = "center",
+                }, row_nodes)
             end
+
+            local inner_content: ui.Node? = nil
+            if c_alpha > 0.01 then
+                inner_content = ui.column({
+                    width = KEYS_W,
+                    height = KEYS_H,
+                    gap = KEY_GAP,
+                    margin_top = shift_px,
+                }, key_rows)
+            end
+
+            local card = ui.box({
+                key = "osk_sheet_card",
+                width = cur_w,
+                height = cur_h,
+                padding = 10,
+                radius = theme.rounding.window,
+                background = ui.with_alpha(colors.ui_background, alpha),
+                border_width = 1,
+                border_color = ui.with_alpha(colors.layer0_border, alpha * 0.35),
+                clip = true,
+                justify = "center",
+                align = "center",
+                shadow = theme.shadow(4, alpha),
+            }, inner_content)
+
+            return ui.column({
+                width = "100%",
+                height = "100%",
+                padding_bottom = 24,
+                justify = "end",
+                align = "center",
+            }, card)
         end,
-    }
+    })
+
+    return function()
+        stop_release_watch()
+        ctrl.stop()
+        release_modifiers()
+    end
 end
 
-return osk
+return {
+    name = "osk",
+    start = start,
+}

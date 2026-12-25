@@ -1,5 +1,9 @@
 --!strict
 
+local ui = require("@hati/ui")
+
+local theme = require("../../../theme")
+
 local popup_mod = require("../popup")
 
 local clock_widget = require("./clock")
@@ -14,34 +18,51 @@ local workspaces_widget = require("./workspaces")
 local xkb_widget = require("./xkb")
 
 export type BarWidget = {
-    render: (output_name: string?, colors: any) -> any,
+    render: (output_name: string?, colors: theme.Palette) -> ui.Node?,
     destroy: (() -> ())?,
 }
 
-local factories: { [string]: (ctx: any, popups: any) -> BarWidget } = {
-    launcher = launcher_widget.create,
-    media = media_widget.create,
+export type WidgetRegistry = {
+    render: (name: string, output_name: string?, colors: theme.Palette) -> ui.Node?,
+    set_output_width: (out_name: string?, width: number) -> (),
+    set_output_window: (out_name: string?, target_win: ui.Window) -> (),
+    destroy: () -> (),
+}
+
+local factories: { [string]: (popups: popup_mod.PopupManager) -> BarWidget } = {
+    launcher = function()
+        return launcher_widget.create()
+    end,
+    media = function()
+        return media_widget.create()
+    end,
     resources = resources_widget.create,
-    workspaces = workspaces_widget.create,
+    workspaces = function()
+        return workspaces_widget.create()
+    end,
     clock = clock_widget.create,
     weather = weather_widget.create,
     systray = systray_widget.create,
-    utils = utils_widget.create,
-    xkb = xkb_widget.create,
+    utils = function()
+        return utils_widget.create()
+    end,
+    xkb = function()
+        return xkb_widget.create()
+    end,
     system_icons = system_icons_widget.create,
 }
 
 local widgets = {}
 
-function widgets.create(ctx: any)
-    local popups = popup_mod.create_manager(ctx)
+function widgets.create(): WidgetRegistry
+    local popups = popup_mod.create_manager()
     local instances: { [string]: BarWidget } = {}
 
     for name, factory in pairs(factories) do
-        instances[name] = factory(ctx, popups)
+        instances[name] = factory(popups)
     end
 
-    local function render(name: string, output_name: string?, colors: any): any
+    local function render(name: string, output_name: string?, colors: theme.Palette): ui.Node?
         local widget = instances[name]
         if widget == nil then
             return nil

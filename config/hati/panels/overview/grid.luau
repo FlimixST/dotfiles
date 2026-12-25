@@ -1,8 +1,12 @@
 --!strict
 
-local apps = require("@hati/apps")
 local ui = require("@hati/ui")
 local wm = require("@hati/wm")
+
+local config = require("../../config")
+local theme = require("../../theme")
+local fonts = require("../../theme/fonts")
+local icons = require("../../theme/icons")
 
 local M = {}
 
@@ -36,16 +40,12 @@ export type GridMetrics = {
     active_ws: number,
 }
 
-local function truncate(text: string, max_chars: number): string
-    if #text <= max_chars then
-        return text
-    end
-    local ok, cut = pcall(utf8.offset, text, max_chars)
-    if not ok or cut == nil then
-        return text:sub(1, max_chars) .. "..."
-    end
-    return text:sub(1, cut - 1) .. "..."
-end
+export type GridAnim = {
+    card_alpha: number,
+    sx: number,
+    sy: number,
+    shift_px: number,
+}
 
 local function get_ws_row(ws_in_group: number, cols: number): number
     return math.floor((ws_in_group - 1) / cols)
@@ -75,80 +75,32 @@ local function cell_radii(
     }
 end
 
-local function normalize_id(s: string): string
-    return s:lower():gsub("%.desktop$", "")
-end
-
-local function resolve_window_icon(ctx: any, w: any): string?
-    if type(w.icon) == "string" and w.icon ~= "" then
-        local found = ctx.icons.resolve(w.icon)
-        if found ~= nil then
-            return found
-        end
-    end
-    local app_id = tostring(w.app_id or "")
-    if app_id ~= "" then
-        local norm = normalize_id(app_id)
-        for _, entry in ipairs(apps.list()) do
-            local eid = normalize_id(entry.id or "")
-            local ewm = normalize_id(entry.wm_class or "")
-            if eid == norm or (ewm ~= "" and ewm == norm) then
-                if type(entry.icon) == "string" and entry.icon ~= "" then
-                    local found = ctx.icons.resolve(entry.icon)
-                    if found ~= nil then
-                        return found
-                    end
-                end
-                break
-            end
-        end
-        local direct = ctx.icons.resolve(app_id)
-        if direct ~= nil then
-            return direct
-        end
-        local tail = norm:match("([^%.]+)$")
-        if tail ~= nil and tail ~= norm then
-            return ctx.icons.resolve(tail)
-        end
-    end
-    return nil
-end
-
-local function output_reserved(o: any): (number, number, number, number)
+local function output_reserved(o: wm.OutputInfo?): (number, number, number, number)
     if o == nil then
         return 0, 0, 0, 0
     end
-    local ox = tonumber(o.x) or 0
-    local oy = tonumber(o.y) or 0
-    local ow = tonumber(o.width) or 0
-    local oh = tonumber(o.height) or 0
     local u = o.usable
-    if type(u) ~= "table" then
+    if u == nil then
         return 0, 0, 0, 0
     end
-    local ux = tonumber(u.x) or ox
-    local uy = tonumber(u.y) or oy
-    local uw = tonumber(u.width) or ow
-    local uh = tonumber(u.height) or oh
-    return ux - ox, uy - oy, ox + ow - ux - uw, oy + oh - uy - uh
+    return u.x - o.x, u.y - o.y, o.x + o.width - u.x - u.width, o.y + o.height - u.y - u.height
 end
 
-local function output_work_size(o: any, fallback_w: number, fallback_h: number): (number, number)
-    local ow = if o and o.width and o.width > 0 then o.width else fallback_w
-    local oh = if o and o.height and o.height > 0 then o.height else fallback_h
-    local swap = o ~= nil and ((tonumber(o.transform) or 0) % 2 == 1)
+local function output_work_size(o: wm.OutputInfo?, fallback_w: number, fallback_h: number): (number, number)
+    local ow = if o ~= nil and o.width > 0 then o.width else fallback_w
+    local oh = if o ~= nil and o.height > 0 then o.height else fallback_h
+    local swap = o ~= nil and (o.transform % 2 == 1)
     local rl, rt, rr, rb = output_reserved(o)
     local work_w = if swap then (oh - rl - rr) else (ow - rl - rr)
     local work_h = if swap then (ow - rt - rb) else (oh - rt - rb)
     return math.max(1, work_w), math.max(1, work_h)
 end
 
-function M.compute_metrics(ctx: any, screen_w: number, screen_h: number, mon: any, active_ws: number): GridMetrics
-    local cfg = ctx.config.options:get()
-    local ov = if cfg and cfg.overview then cfg.overview else {}
-    local rows = math.max(1, tonumber(ov.rows) or 2)
-    local cols = math.max(1, tonumber(ov.columns) or 5)
-    local cfg_scale = tonumber(ov.scale) or 0.18
+function M.compute_metrics(screen_w: number, screen_h: number, mon: wm.OutputInfo?, active_ws: number): GridMetrics
+    local ov = config.overview
+    local rows = math.max(1, ov.rows)
+    local cols = math.max(1, ov.columns)
+    local cfg_scale = ov.scale
 
     local work_w, work_h = output_work_size(mon, screen_w, screen_h)
 
@@ -200,45 +152,38 @@ function M.cell_at_local(m: GridMetrics, lx: number, ly: number): number
 end
 
 function M.render(
-    ctx: any,
-    colors: any,
+    colors: theme.Palette,
     alpha: number,
     m: GridMetrics,
-    mon: any,
-    outputs: { any },
-    windows: { any },
+    mon: wm.OutputInfo?,
+    outputs: { wm.OutputInfo },
+    windows: { wm.WindowInfo },
     drag: DragState,
-    hovered_win: any?,
     on_focus_ws: (number) -> (),
     on_focus_win: (string) -> (),
     on_close_win: (string) -> (),
-    on_start_drag: (any, number, number) -> (),
+    on_start_drag: (wm.WindowInfo, number, number) -> (),
     on_update_drag: (number, number) -> (),
     on_end_drag: () -> (),
-    on_hover_win: (any?) -> (),
-    anim: { card_alpha: number, sx: number, sy: number, shift_px: number }?
-)
-    local function fade(c: { number }): { number }
-        return ctx.color_utils.apply_alpha(c, alpha)
+    anim: GridAnim?
+): ui.Node
+    local function fade(c: theme.RGBA): { number }
+        return ui.with_alpha(c, alpha)
     end
 
-    local cfg = ctx.config.options:get()
-    local center_icons = not (cfg and cfg.overview and cfg.overview.center_icons == false)
-    local rounding = ctx.appearance.rounding
-    local large_r = rounding.large or 23
-    local small_r = rounding.very_small or 8
-    local min_win_r = rounding.small or 12
+    local large_r = theme.rounding.large
+    local small_r = theme.rounding.very_small
+    local min_win_r = theme.rounding.small
     local _preview_rev = wm.previews_revision:get()
 
-    local output_by_name: { [string]: any } = {}
-    local output_by_active_ws: { [number]: any } = {}
+    local output_by_name: { [string]: wm.OutputInfo } = {}
+    local output_by_active_ws: { [number]: wm.OutputInfo } = {}
     for _, o in ipairs(outputs) do
-        if type(o.name) == "string" then
+        if o.name ~= "" then
             output_by_name[o.name] = o
         end
-        local act_ws = tonumber(o.active_workspace) or 0
-        if act_ws > 0 then
-            output_by_active_ws[act_ws] = o
+        if o.active_workspace > 0 then
+            output_by_active_ws[o.active_workspace] = o
         end
     end
 
@@ -246,9 +191,9 @@ function M.render(
     local max_ws = (m.ws_group + 1) * m.ws_shown
 
     local tiled_counts: { [number]: number } = {}
-    local group_windows: { any } = {}
+    local group_windows: { wm.WindowInfo } = {}
     for _, w in ipairs(windows) do
-        local ws_id = tonumber(w.workspace) or 0
+        local ws_id = w.workspace or 0
         if ws_id >= min_ws and ws_id <= max_ws then
             group_windows[#group_windows + 1] = w
             if not w.floating and not w.fullscreen then
@@ -257,12 +202,12 @@ function M.render(
         end
     end
 
-    local default_ws_col = colors.layer1_base
-    local drop_ws_col = ctx.color_utils.mix(default_ws_col, colors.layer1_hover, 0.1)
+    local default_ws_col = colors.layer1
+    local drop_ws_col = ui.blend(default_ws_col, colors.layer1_hover, 0.1)
 
-    local row_nodes: { any } = {}
+    local row_nodes: { ui.Node } = {}
     for r = 0, m.rows - 1 do
-        local col_nodes: { any } = {}
+        local col_nodes: { ui.Node } = {}
         for c = 0, m.cols - 1 do
             local ws_val = m.ws_group * m.ws_shown + r * m.cols + c + 1
             local is_drop_target = drag.active and drag.target_ws == ws_val and drag.from_ws ~= ws_val
@@ -288,9 +233,9 @@ function M.render(
                 end,
             }, {
                 ui.text(tostring(ws_val), {
-                    font = ctx.fonts.bold,
+                    font = fonts.bold,
                     font_size = num_size,
-                    color = ctx.color_utils.apply_alpha(colors.on_layer1, 0.20 * alpha),
+                    color = ui.with_alpha(colors.on_layer1, 0.20 * alpha),
                 }),
             })
         end
@@ -299,32 +244,32 @@ function M.render(
         }, col_nodes)
     end
 
-    local window_nodes: { any } = {}
-    local mon_name = if mon and mon.name then mon.name else ""
-    local mon_w = if mon and mon.width and mon.width > 0 then mon.width else 1920
-    local mon_h = if mon and mon.height and mon.height > 0 then mon.height else 1080
-    local widget_swap = mon ~= nil and ((tonumber(mon.transform) or 0) % 2 == 1)
+    local window_nodes: { ui.Node } = {}
+    local mon_name = if mon ~= nil then mon.name else ""
+    local mon_w = if mon ~= nil and mon.width > 0 then mon.width else 1920
+    local mon_h = if mon ~= nil and mon.height > 0 then mon.height else 1080
+    local widget_swap = mon ~= nil and (mon.transform % 2 == 1)
     local widget_w = if widget_swap then mon_h else mon_w
     local widget_h = if widget_swap then mon_w else mon_h
-    local widget_scale = if mon and mon.scale and mon.scale > 0 then mon.scale else 1
+    local widget_scale = if mon ~= nil and mon.scale > 0 then mon.scale else 1
 
     for _, w in ipairs(group_windows) do
-        local ws_id = tonumber(w.workspace) or 1
+        local ws_id = w.workspace or 1
         local ws_in_group = ws_id - m.ws_group * m.ws_shown
         local col_idx = get_ws_col(ws_in_group, m.cols)
         local row_idx = get_ws_row(ws_in_group, m.cols)
         local x_off = (m.ws_w + WS_SPACING) * col_idx
         local y_off = (m.ws_h + WS_SPACING) * row_idx
 
-        local w_mon = output_by_active_ws[ws_id] or output_by_name[w.output or ""] or mon
-        local wm_x = if w_mon and w_mon.x then w_mon.x else 0
-        local wm_y = if w_mon and w_mon.y then w_mon.y else 0
-        local wm_w = if w_mon and w_mon.width and w_mon.width > 0 then w_mon.width else mon_w
-        local wm_h = if w_mon and w_mon.height and w_mon.height > 0 then w_mon.height else mon_h
-        local w_swap = w_mon ~= nil and ((tonumber(w_mon.transform) or 0) % 2 == 1)
+        local w_mon = output_by_active_ws[ws_id] or output_by_name[w.output] or mon
+        local wm_x = if w_mon ~= nil then w_mon.x else 0
+        local wm_y = if w_mon ~= nil then w_mon.y else 0
+        local wm_w = if w_mon ~= nil and w_mon.width > 0 then w_mon.width else mon_w
+        local wm_h = if w_mon ~= nil and w_mon.height > 0 then w_mon.height else mon_h
+        local w_swap = w_mon ~= nil and (w_mon.transform % 2 == 1)
         local w_mon_w = if w_swap then wm_h else wm_w
         local w_mon_h = if w_swap then wm_w else wm_h
-        local w_mon_scale = if w_mon and w_mon.scale and w_mon.scale > 0 then w_mon.scale else 1
+        local w_mon_scale = if w_mon ~= nil and w_mon.scale > 0 then w_mon.scale else 1
         local width_ratio = (widget_w * w_mon_scale) / (w_mon_w * widget_scale)
         local height_ratio = (widget_h * w_mon_scale) / (w_mon_h * widget_scale)
         local rl, rt = output_reserved(w_mon)
@@ -340,20 +285,16 @@ function M.render(
             rel_local_y = 0
             ww = m.ws_w
             wh = m.ws_h
+        elseif w.width <= 0 or w.height <= 0 then
+            rel_local_x = 0
+            rel_local_y = 0
+            ww = m.ws_w
+            wh = m.ws_h
         else
-            local raw_w = tonumber(w.width) or 0
-            local raw_h = tonumber(w.height) or 0
-            if raw_w <= 0 or raw_h <= 0 then
-                rel_local_x = 0
-                rel_local_y = 0
-                ww = m.ws_w
-                wh = m.ws_h
-            else
-                rel_local_x = ((tonumber(w.x) or 0) - wm_x - rl) * width_ratio * m.scale
-                rel_local_y = math.max(((tonumber(w.y) or 0) - wm_y - rt) * height_ratio * m.scale, 0)
-                ww = raw_w * m.scale * width_ratio
-                wh = raw_h * m.scale * height_ratio
-            end
+            rel_local_x = (w.x - wm_x - rl) * width_ratio * m.scale
+            rel_local_y = math.max((w.y - wm_y - rt) * height_ratio * m.scale, 0)
+            ww = w.width * m.scale * width_ratio
+            wh = w.height * m.scale * height_ratio
         end
 
         local wx = x_off + rel_local_x
@@ -377,26 +318,40 @@ function M.render(
             math.max(cr[4] - math.max(dist_left, dist_bottom), min_win_r),
         }
 
-        local same_mon = mon_name == "" or (w.output or "") == "" or w.output == mon_name
+        local same_mon = mon_name == "" or w.output == "" or w.output == mon_name
         local w_alpha = alpha * (if same_mon then 1.0 else 0.40)
 
-        local w_key = "ov_win_" .. tostring(w.id)
+        local w_key = "ov_win_" .. w.id
         local inter = ui.interaction(w_key)
 
         local overlay_bg = if inter.pressed or is_dragging_this
-            then ctx.color_utils.apply_alpha(colors.layer2_active, 0.50 * w_alpha)
-            elseif inter.hovered then ctx.color_utils.apply_alpha(colors.layer2_hover, 0.30 * w_alpha)
+            then ui.with_alpha(colors.layer2_active, 0.50 * w_alpha)
+            elseif inter.hovered then ui.with_alpha(colors.layer2_hover, 0.30 * w_alpha)
             else { 0, 0, 0, 0 }
 
-        local border_col = ctx.color_utils.apply_alpha(colors.outline, 0.12 * w_alpha)
+        local border_col = ui.with_alpha(colors.outline, 0.12 * w_alpha)
 
         local base_dim = math.min(ww, wh)
         local compact = ww < 48 or wh < 48
-        local ratio = if compact then 0.60 elseif center_icons then 0.35 else 0.15
+        local ratio = if compact then 0.60 else 0.35
         local icon_sz = math.clamp(math.floor(base_dim * ratio), 14, 56)
-        local icon_path = resolve_window_icon(ctx, w)
+        local icon_path = icons.for_app(w.app_id, w.icon)
 
-        local card_children: { any } = {
+        local icon_node: ui.Node
+        if icon_path ~= nil then
+            icon_node = ui.icon(icon_path, {
+                size = icon_sz,
+                radius = math.floor(icon_sz * 0.2),
+                color = { 255, 255, 255, math.floor(255 * w_alpha) },
+            })
+        else
+            icon_node = icons.node("web_asset", {
+                size = icon_sz,
+                color = ui.with_alpha(colors.on_layer2, w_alpha),
+            })
+        end
+
+        local card_children: { ui.Node } = {
             ui.window_preview({
                 id = w.id,
                 app_id = w.app_id,
@@ -415,7 +370,7 @@ function M.render(
                     width = ww,
                     height = wh,
                     radius = win_radii,
-                    background = ctx.color_utils.apply_alpha(colors.layer2, 0.85 * w_alpha),
+                    background = ui.with_alpha(colors.layer2, 0.85 * w_alpha),
                 }, {}),
             }),
             ui.box({
@@ -428,26 +383,8 @@ function M.render(
                 background = overlay_bg,
                 border_width = 1,
                 border_color = border_col,
-                pointer_events = "none",
             }, {}),
-        }
-
-        local icon_node: any
-        if icon_path ~= nil then
-            icon_node = ui.icon(icon_path, {
-                size = icon_sz,
-                radius = math.floor(icon_sz * 0.2),
-                color = { 255, 255, 255, math.floor(255 * w_alpha) },
-            })
-        else
-            icon_node = ui.icon(ctx.icon_pack.get("window-frame", "broken"), {
-                size = icon_sz,
-                color = ctx.color_utils.apply_alpha(colors.on_layer2, w_alpha),
-            })
-        end
-
-        if center_icons then
-            card_children[#card_children + 1] = ui.box({
+            ui.box({
                 position = "absolute",
                 left = 0,
                 top = 0,
@@ -455,17 +392,8 @@ function M.render(
                 height = wh,
                 justify = "center",
                 align = "center",
-                pointer_events = "none",
-            }, { icon_node })
-        else
-            local margin = math.max(4, math.floor(base_dim * 0.06))
-            card_children[#card_children + 1] = ui.box({
-                position = "absolute",
-                left = margin,
-                top = margin,
-                pointer_events = "none",
-            }, { icon_node })
-        end
+            }, { icon_node }),
+        }
 
         window_nodes[#window_nodes + 1] = ui.box({
             key = w_key,
@@ -477,14 +405,7 @@ function M.render(
             radius = win_radii,
             clip = true,
             cursor = if is_dragging_this then "grabbing" else "pointer",
-            on_hover = function(h: boolean)
-                if h then
-                    on_hover_win(w)
-                elseif hovered_win ~= nil and hovered_win.id == w.id then
-                    on_hover_win(nil)
-                end
-            end,
-            on_press = function(px: number, py: number, _box: any, btn: string)
+            on_press = function(px: number, py: number, _box: ui.Box, btn: string)
                 if btn == "left" then
                     on_start_drag(w, px, py)
                 end
@@ -523,7 +444,6 @@ function M.render(
             radius = act_radii,
             border_width = 2,
             border_color = fade(colors.secondary),
-            pointer_events = "none",
         }, {})
     end
 
@@ -534,7 +454,7 @@ function M.render(
     local cur_w = math.max(48, math.floor(m.total_w * sx * 0.5 + 0.5) * 2)
     local cur_h = math.max(48, math.floor(m.total_h * sy * 0.5 + 0.5) * 2)
 
-    local container_children: { any } = {}
+    local container_children: { ui.Node } = {}
     if alpha > 0.01 then
         container_children[1] = ui.box({
             width = m.grid_w,
@@ -550,30 +470,25 @@ function M.render(
                 top = 0,
                 width = m.grid_w,
                 height = m.grid_h,
-                pointer_events = "box_none",
             }, window_nodes),
         })
     end
 
-    local root_children: { any } = {
+    return ui.column({
+        align = "center",
+    }, {
         ui.box({
             width = cur_w,
             height = cur_h,
             padding = CONTAINER_PAD,
             radius = large_r + CONTAINER_PAD,
-            background = ctx.color_utils.apply_alpha(colors.ui_surface_container, card_alpha),
-            shadow_color = ctx.color_utils.apply_alpha(colors.shadow, 0.30 * card_alpha),
-            shadow_blur = 20,
-            shadow_offset_y = 6,
+            background = ui.with_alpha(colors.ui_surface_container, card_alpha),
+            shadow = theme.shadow(4, card_alpha),
             clip = true,
             align = "center",
             justify = "center",
         }, container_children),
-    }
-
-    return ui.column({
-        align = "center",
-    }, root_children)
+    })
 end
 
 return M

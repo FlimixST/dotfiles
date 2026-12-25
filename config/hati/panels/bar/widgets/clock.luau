@@ -1,28 +1,34 @@
 --!strict
 
 local ui = require("@hati/ui")
-local clock_popup = require("../clock_popup")
+
+local config = require("../../../config")
+local wm_helpers = require("../../../lib/wm_helpers")
+local clock_svc = require("../../../services/clock")
+local theme = require("../../../theme")
+local fonts = require("../../../theme/fonts")
+
 local popup_mod = require("../popup")
+local clock_popup = require("../popups/clock")
 local anchor_mod = require("./anchor")
 
 local clock_widget = {}
 
-function clock_widget.create(ctx: any, popups: any)
+function clock_widget.create(popups: popup_mod.PopupManager)
     local popup_spec = clock_popup.spec()
     local boxes: { [string]: popup_mod.AnchorBox } = {}
 
     return {
-        render = function(output_name: string?, colors: any)
-            local snap = ctx.clock.now:get()
-            local show_date = ctx.config.get("time.show_date") ~= false
+        render = function(output_name: string?, colors: theme.Palette): ui.Node
+            local snap = clock_svc.now:get()
             local out_key = output_name or "__default__"
-            local key = "bar_clock_" .. out_key
+            local key = wm_helpers.output_key(out_key, "bar_clock")
             local box_ref, tracker = anchor_mod.tracker(boxes, out_key, key)
 
-            local parts: { any } = { tracker }
-            if show_date then
-                parts[#parts + 1] = ui.text(snap.long_date, {
-                    font = ctx.fonts.main,
+            local parts: { ui.Node } = { tracker }
+            if config.time.show_date then
+                parts[#parts + 1] = ui.text(snap.date, {
+                    font = fonts.main,
                     font_size = 14,
                     color = colors.on_layer1,
                 })
@@ -34,7 +40,7 @@ function clock_widget.create(ctx: any, popups: any)
                 })
             end
             parts[#parts + 1] = ui.text(snap.time, {
-                font = ctx.fonts.numbers,
+                font = fonts.numbers,
                 font_size = 14,
                 color = colors.on_layer1,
             })

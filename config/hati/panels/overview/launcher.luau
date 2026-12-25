@@ -3,6 +3,12 @@
 local m3e = require("@hati/m3e")
 local ui = require("@hati/ui")
 
+local text = require("../../lib/text")
+local theme = require("../../theme")
+local fonts = require("../../theme/fonts")
+local icons = require("../../theme/icons")
+local shaped_badge = require("../../ui/shaped_badge")
+local sheet = require("../../ui/sheet")
 local search_mod = require("./search")
 
 local M = {}
@@ -17,66 +23,10 @@ M.ITEM_GAP = 2
 M.LIST_PAD = 10
 M.LIST_MAX_H = 460
 
-local icon_cache: { [string]: string | boolean } = {}
-
-local function resolve_app_icon(ctx: any, icon_name: string): string?
-    local cached = icon_cache[icon_name]
-    if cached ~= nil then
-        return if type(cached) == "string" then cached else nil
-    end
-    local resolved = ctx.icons.resolve(icon_name)
-    icon_cache[icon_name] = if resolved ~= nil then resolved else false
-    return resolved
-end
-
-local function truncate(text: string, max_chars: number): string
-    if #text <= max_chars then
-        return text
-    end
-    local ok, cut = pcall(utf8.offset, text, max_chars)
-    if not ok or cut == nil then
-        return text:sub(1, max_chars) .. "..."
-    end
-    return text:sub(1, cut - 1) .. "..."
-end
-
-local function cookie_badge(
-    ctx: any,
-    shape_name: string,
-    icon_name: string,
-    colors: any,
-    alpha: number
-)
-    local function fade(c: { number }): { number }
-        return ctx.color_utils.apply_alpha(c, alpha)
-    end
-    local shape_svg = m3e.shapes.svg(shape_name)
-    return ui.box({
-        width = 40,
-        height = 40,
-        justify = "center",
-        align = "center",
-        flex_shrink = 0,
-    }, {
-        ui.icon(shape_svg, {
-            position = "absolute",
-            left = 0,
-            top = 0,
-            size = 40,
-            color = fade(colors.secondary_container),
-        }),
-        ui.icon(ctx.icon_pack.get(icon_name, "broken"), {
-            size = 20,
-            color = fade(colors.on_secondary_container),
-        }),
-    })
-end
-
 export type RenderOpts = {
-    ctx: any,
-    colors: any,
+    colors: theme.Palette,
     alpha: number,
-    motion: any?,
+    motion: sheet.SheetMotion?,
     query: string,
     results: { search_mod.SearchResult },
     selected_idx: number,
@@ -89,11 +39,10 @@ export type RenderOpts = {
     on_delete_clip: (string) -> (),
     resolve_clip_image: ((search_mod.SearchResult) -> string?)?,
     on_escape: () -> (),
-    on_key: ((name: string, text: string, mods: any) -> boolean?)?,
+    on_key: ((name: string, text_val: string, mods: ui.Modifiers) -> boolean?)?,
 }
 
-function M.render(opts: RenderOpts)
-    local ctx = opts.ctx
+function M.render(opts: RenderOpts): ui.Node
     local colors = opts.colors
     local motion = opts.motion
     local alpha = if motion ~= nil then motion.alpha else opts.alpha
@@ -107,20 +56,21 @@ function M.render(opts: RenderOpts)
     local has_query = #query > 0
     local pfx = search_mod.prefix_style(query)
 
-    local function fade(c: { number }): { number }
-        return ctx.color_utils.apply_alpha(c, alpha)
+    local function fade(c: theme.RGBA): { number }
+        return ui.with_alpha(c, alpha)
     end
-    local function fade_c(c: { number }): { number }
-        return ctx.color_utils.apply_alpha(c, c_alpha)
+    local function fade_c(c: theme.RGBA): { number }
+        return ui.with_alpha(c, c_alpha)
     end
 
-    local trailing_btn: any
+    local trailing_btn: ui.Node
     if not has_query then
         trailing_btn = m3e.icon_button({
             key = "laun_btn_clip",
-            icon = ctx.icon_pack.get("clipboard", "broken"),
+            glyph = icons.glyph("content_paste"),
+            font = icons.font(),
             size = 34,
-            icon_size = 19,
+            icon_size = 24,
             variant = "standard",
             on_click = function()
                 opts.on_set_query(";")
@@ -129,9 +79,10 @@ function M.render(opts: RenderOpts)
     else
         trailing_btn = m3e.icon_button({
             key = "laun_btn_clear",
-            icon = ctx.icon_pack.get("close-circle", "broken"),
+            glyph = icons.glyph("close"),
+            font = icons.font(),
             size = 32,
-            icon_size = 18,
+            icon_size = 22,
             variant = "standard",
             on_click = function()
                 opts.on_set_query("")
@@ -154,11 +105,18 @@ function M.render(opts: RenderOpts)
         input_height = 40,
         input_radius = 20,
         input_padding_x = 14,
-        font = ctx.fonts.main,
+        font = fonts.main,
         font_size = 14,
         value = query,
         placeholder = "Search, calculate or run",
-        leading = cookie_badge(ctx, pfx.shape, pfx.icon, colors, 1),
+        leading = shaped_badge({
+            shape = pfx.shape,
+            icon = pfx.icon,
+            size = 40,
+            icon_size = 20,
+            bg = colors.secondary_container,
+            fg = colors.on_secondary_container,
+        }),
         trailing = trailing_btn,
         show_clear = false,
         auto_focus = true,
@@ -169,9 +127,9 @@ function M.render(opts: RenderOpts)
                 opts.on_activate(math.clamp(selected_idx, 1, #results))
             end
         end,
-        on_key = function(name: string, text: string, mods: any)
-            if opts.on_key then
-                local handled = opts.on_key(name, text, mods)
+        on_key = function(name: string, key_text: string, mods: ui.Modifiers): boolean?
+            if opts.on_key ~= nil then
+                local handled = opts.on_key(name, key_text, mods)
                 if handled == true then
                     return true
                 end
@@ -192,7 +150,7 @@ function M.render(opts: RenderOpts)
         end,
     })
 
-    local children: { any } = { bar }
+    local children: { ui.Node } = { bar }
     local target_h = M.BAR_H
 
     if has_query then
@@ -233,7 +191,7 @@ function M.render(opts: RenderOpts)
         end
         target_h = M.BAR_H + 1 + list_h
 
-        local function build_row(r: search_mod.SearchResult, idx: number)
+        local function build_row(r: search_mod.SearchResult, idx: number): ui.Node
             local is_sel = idx == selected_idx
             local row_key = "laun_row_" .. tostring(idx)
             local inter = ui.interaction(row_key)
@@ -250,10 +208,9 @@ function M.render(opts: RenderOpts)
             local ink = fade_c(if is_sel then colors.on_primary_container else colors.on_surface)
             local sub = fade_c(if is_sel then colors.on_primary_container else colors.on_surface_variant)
 
-            local icon_node: any
+            local icon_node: ui.Node
             if r.kind == "app" then
-                local icon_key = if r.icon ~= "" then r.icon else r.payload
-                local resolved = resolve_app_icon(ctx, icon_key)
+                local resolved = icons.for_app(r.payload, r.icon)
                 if resolved ~= nil then
                     icon_node = ui.icon(resolved, {
                         size = 32,
@@ -269,7 +226,7 @@ function M.render(opts: RenderOpts)
                         align = "center",
                         flex_shrink = 0,
                     }, {
-                        ui.icon(ctx.icon_pack.get("widget-2", "broken"), {
+                        icons.node("apps", {
                             size = 24,
                             color = ink,
                         }),
@@ -283,7 +240,7 @@ function M.render(opts: RenderOpts)
                     align = "center",
                     flex_shrink = 0,
                 }, {
-                    ui.icon(ctx.icon_pack.get(r.icon, "broken"), {
+                    icons.node(r.icon, {
                         size = 24,
                         color = ink,
                     }),
@@ -292,16 +249,16 @@ function M.render(opts: RenderOpts)
 
             local is_clip_img = r.kind == "clip" and r.clip_image ~= nil
             local show_type = r.kind ~= "app" and r.kind ~= "emoji"
-            local text_children: { any } = {}
+            local text_children: { ui.Node } = {}
             if show_type then
-                text_children[#text_children + 1] = ui.text(truncate(r.type_label, 42), {
-                    font = ctx.fonts.main,
+                text_children[#text_children + 1] = ui.text(text.truncate_utf8(r.type_label, 42), {
+                    font = fonts.main,
                     font_size = 11,
                     color = sub,
                 })
             end
-            text_children[#text_children + 1] = ui.text(truncate(r.name, 46), {
-                font = if is_sel then ctx.fonts.medium else ctx.fonts.main,
+            text_children[#text_children + 1] = ui.text(text.truncate_utf8(r.name, 46), {
+                font = if is_sel then fonts.medium else fonts.main,
                 font_size = 14,
                 color = ink,
             })
@@ -315,12 +272,12 @@ function M.render(opts: RenderOpts)
                     justify = "center",
                     align = "center",
                 }, {
-                    ui.icon(ctx.icon_pack.get("gallery", "broken"), {
+                    icons.node("image", {
                         size = 22,
                         color = sub,
                     }),
                 })
-                local preview_content: any = fallback
+                local preview_content: ui.Node = fallback
                 if img_path ~= nil then
                     preview_content = ui.image(img_path, {
                         width = dw,
@@ -343,10 +300,10 @@ function M.render(opts: RenderOpts)
                 }, { preview_content })
             end
 
-            local right_children: { any } = {}
+            local right_children: { ui.Node } = {}
             if is_sel and #r.verb > 0 then
                 right_children[#right_children + 1] = ui.text(r.verb, {
-                    font = ctx.fonts.medium,
+                    font = fonts.medium,
                     font_size = 12,
                     color = ink,
                 })
@@ -359,7 +316,7 @@ function M.render(opts: RenderOpts)
                     width = 28,
                     height = 28,
                     radius = 14,
-                    background = if del_inter.hovered then ctx.color_utils.apply_alpha(ink, 0.14) else nil,
+                    background = if del_inter.hovered then ui.with_alpha(ink, 0.14) else nil,
                     justify = "center",
                     align = "center",
                     cursor = "pointer",
@@ -368,21 +325,21 @@ function M.render(opts: RenderOpts)
                         opts.on_delete_clip(r.payload)
                     end,
                 }, {
-                    ui.icon(ctx.icon_pack.get("trash-bin-minimalistic", "broken"), {
-                        size = 16,
+                    icons.node("delete", {
+                        size = 17,
                         color = ink,
                     }),
                 })
             end
 
-            local row_children: { any } = {}
+            local row_children: { ui.Node } = {}
             if is_sel then
                 row_children[#row_children + 1] = ui.icon(m3e.shapes.svg("cookie_12"), {
                     position = "absolute",
                     right = -36,
                     top = -46,
                     size = 140,
-                    color = ctx.color_utils.apply_alpha(colors.on_primary_container, 0.09 * c_alpha),
+                    color = ui.with_alpha(colors.on_primary_container, 0.09 * c_alpha),
                 })
             end
 
@@ -432,7 +389,7 @@ function M.render(opts: RenderOpts)
             align = "center",
         }, {
             ui.text("No results", {
-                font = ctx.fonts.main,
+                font = fonts.main,
                 font_size = 14,
                 color = fade_c(colors.on_surface_variant),
             }),
@@ -471,11 +428,7 @@ function M.render(opts: RenderOpts)
         height = cur_h,
         radius = M.RADIUS,
         background = fade(colors.ui_background),
-        shadow = {
-            color = ctx.color_utils.apply_alpha(colors.shadow, 0.32 * alpha),
-            blur = 18,
-            offset_y = 4,
-        },
+        shadow = theme.shadow(4, alpha),
         clip = true,
         justify = "start",
         align = "center",
