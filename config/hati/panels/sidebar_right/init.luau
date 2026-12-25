@@ -28,7 +28,11 @@ local function read_hostname(): string
     return if trimmed ~= "" then trimmed else "linux"
 end
 
-local function render_notification_card(item: notifications.Notification, colors: theme.Palette): ui.Node
+local function render_notification_card(
+    item: notifications.Notification,
+    colors: theme.Palette,
+    on_dismiss: (id: number) -> ()
+): ui.Node
     local resolved = if item.icon ~= nil and item.icon ~= "" then icons.resolve(item.icon) else nil
     local icon_node: ui.Node
     if resolved ~= nil then
@@ -79,7 +83,7 @@ local function render_notification_card(item: notifications.Notification, colors
                 icon_size = 20,
                 variant = "standard",
                 on_click = function()
-                    notifications.dismiss(item.id)
+                    on_dismiss(item.id)
                 end,
             }),
         }),
@@ -163,6 +167,14 @@ end
 local function start(): (() -> ())?
     local username = text.truncate_utf8(fs.env("USER") or "user", 18)
     local hostname = text.truncate_utf8(read_hostname(), 18)
+    local hidden_ids: { [number]: boolean } = {}
+    local hidden_ver = state.signal(0)
+
+    local function dismiss_item(id: number)
+        hidden_ids[id] = true
+        hidden_ver:set(hidden_ver:peek() + 1)
+        notifications.dismiss(id)
+    end
 
     local wall_sig = state.computed(function(): string?
         local wall = store.wallpaper_path:get()
@@ -201,9 +213,22 @@ local function start(): (() -> ())?
             local alpha = anim.alpha
             local c_alpha = anim.content_alpha
 
+            local _hv = hidden_ver:get()
             local active_list = notifications.list:get()
             local hist_list = notifications.history:get()
-            local items = if #active_list > 0 then active_list else hist_list
+            local items: { notifications.Notification } = {}
+            local seen: { [number]: boolean } = {}
+            for _, item in ipairs(active_list) do
+                if not hidden_ids[item.id] then
+                    seen[item.id] = true
+                    items[#items + 1] = item
+                end
+            end
+            for _, item in ipairs(hist_list) do
+                if not seen[item.id] and not hidden_ids[item.id] then
+                    items[#items + 1] = item
+                end
+            end
             local dnd = notifications.dnd:get()
 
             local target_h = compute_sheet_height(items)
@@ -349,6 +374,8 @@ local function start(): (() -> ())?
                                 variant = "tonal",
                                 disabled = #items == 0,
                                 on_click = function()
+                                    table.clear(hidden_ids)
+                                    hidden_ver:set(hidden_ver:peek() + 1)
                                     notifications.dismiss_all()
                                     notifications.clear_history()
                                 end,
@@ -396,7 +423,7 @@ local function start(): (() -> ())?
                 else
                     local cards: { ui.Node } = {}
                     for _, item in ipairs(items) do
-                        cards[#cards + 1] = render_notification_card(item, colors)
+                        cards[#cards + 1] = render_notification_card(item, colors, dismiss_item)
                     end
                     list_area = m3e.scroll({
                         key = "sr_notif_scroll",

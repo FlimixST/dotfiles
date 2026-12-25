@@ -17,6 +17,7 @@ local background = require("./panels/background")
 local bar = require("./panels/bar")
 local dock = require("./panels/dock")
 local media_controls = require("./panels/media_controls")
+local notification_popups = require("./panels/notifications")
 local osd = require("./panels/osd")
 local osk = require("./panels/osk")
 local overview = require("./panels/overview")
@@ -36,6 +37,7 @@ local panels: { Panel } = {
     bar,
     dock,
     media_controls,
+    notification_popups,
     osd,
     osk,
     overview,
