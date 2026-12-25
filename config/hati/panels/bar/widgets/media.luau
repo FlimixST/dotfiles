@@ -70,8 +70,8 @@ function media.create(ctx: any)
             local data = ctx.media.player:get()
             local active = data ~= nil and data.active
             local playing = data ~= nil and data.playing
-            local clean_title = if data ~= nil then data.clean_title else ""
-            local artist = if data ~= nil then data.artist else ""
+            local clean_title = if data ~= nil and data.clean_title ~= nil then data.clean_title else ""
+            local artist = if data ~= nil and data.artist ~= nil then data.artist else ""
             local title = if clean_title ~= "" then clean_title else ctx.tr("No media")
             local label = if active and artist ~= "" then (title .. " - " .. artist) else title
             local font = ctx.fonts.main

@@ -204,7 +204,7 @@ function audio_popup.create()
                     font_size = 16,
                     color = fade(colors.on_surface),
                 }),
-                if dev.sub ~= ""
+                if dev.sub ~= nil and dev.sub ~= ""
                     then ui.text(dev.sub, {
                         font = ctx.fonts.main,
                         font_size = 13,
@@ -262,7 +262,7 @@ function audio_popup.create()
         end
 
         local app_key = "am_app_" .. tostring(app_item.id)
-        local resolved_icon = if app_item.icon ~= "" then ctx.icons.resolve(app_item.icon) else nil
+        local resolved_icon = if app_item.icon ~= nil and app_item.icon ~= "" then ctx.icons.resolve(app_item.icon) else nil
         local icon_node: any
         if resolved_icon ~= nil then
             icon_node = ui.icon(resolved_icon, {
@@ -278,7 +278,7 @@ function audio_popup.create()
 
         local sub_text = if app_item.corked
             then ctx.tr("Paused")
-            elseif app_item.media ~= "" then truncate_utf8(app_item.media, 26)
+            elseif app_item.media ~= nil and app_item.media ~= "" then truncate_utf8(app_item.media, 26)
             else ctx.tr("Playing")
 
         return ui.column({

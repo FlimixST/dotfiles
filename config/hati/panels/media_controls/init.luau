@@ -13,8 +13,8 @@ local media_controls = {}
 local art_palettes: { [string]: any } = {}
 local art_palette_count = 0
 
-local function palette_for_art(ctx: any, art_path: string, fallback_colors: any): any
-    if art_path == "" then
+local function palette_for_art(ctx: any, art_path: string?, fallback_colors: any): any
+    if art_path == nil or art_path == "" then
         return fallback_colors
     end
     local cached = art_palettes[art_path]
@@ -234,7 +234,7 @@ local function render_player_card(
     local play_fg = if data.playing then pal.on_primary else pal.on_secondary_container
 
     local art_base: any
-    if data.art_path ~= "" then
+    if data.art_path ~= nil and data.art_path ~= "" then
         art_base = ui.image(data.art_path, {
             position = "absolute",
             left = 0,
@@ -272,7 +272,8 @@ local function render_player_card(
         ctx.appearance.motion.fast_spatial
     )
     local hov_a = math.clamp(art_hov * alpha, 0, 1)
-    local vol = math.clamp(data.volume or 1, 0, 1)
+    local vol_pct = math.clamp(if data.volume ~= nil then data.volume else 100, 0, 100)
+    local vol = vol_pct / 100
     local vol_icon = if vol <= 0.01
         then bar_icons.volume_mute
         elseif vol < 0.5 then bar_icons.volume_low
@@ -288,7 +289,7 @@ local function render_player_card(
         if ang < 0 then
             ang += math.pi * 2
         end
-        ctx.media.set_volume(math.clamp(ang / (math.pi * 2), 0, 1), player_name)
+        ctx.media.set_volume(math.clamp(ang / (math.pi * 2), 0, 1) * 100, player_name)
     end
 
     local art_layers: { any } = { art_base }
@@ -354,8 +355,8 @@ local function render_player_card(
             if dy == 0 then
                 return
             end
-            local step = if dy > 0 then 0.05 else -0.05
-            ctx.media.set_volume(vol + step, player_name)
+            local step = if dy > 0 then 5 else -5
+            ctx.media.set_volume(math.clamp(vol_pct + step, 0, 100), player_name)
         end,
         on_click = function(px: number, py: number, box: any)
             set_vol_from_point(px, py, box)
@@ -364,7 +365,7 @@ local function render_player_card(
             set_vol_from_point(px, py, box)
         end,
         on_middle_click = function()
-            ctx.media.set_volume(if vol > 0.01 then 0 else 1, player_name)
+            ctx.media.set_volume(if vol_pct > 1 then 0 else 100, player_name)
         end,
     }, art_layers)
 
@@ -429,8 +430,11 @@ local function render_player_card(
         end),
     })
 
-    local title_display = truncate_utf8(if data.clean_title ~= "" then data.clean_title else ctx.tr("Untitled"), 25)
-    local artist_display = truncate_utf8(data.artist, 24)
+    local title_display = truncate_utf8(
+        if data.clean_title ~= nil and data.clean_title ~= "" then data.clean_title else ctx.tr("Untitled"),
+        25
+    )
+    local artist_display = if data.artist ~= nil then truncate_utf8(data.artist, 24) else ""
 
     local card_children: { any } = {}
     if alpha > 0.01 then
