@@ -26,9 +26,72 @@ local POD_RADIUS = 18
 local OVERHANG_PAD = 96
 local PILL_H = TILE_SIZE + DOT_ROW_H + 2 + BG_PAD_TOP + BG_PAD_BOTTOM
 local THICKNESS = PILL_H + 6
-local HOVER_STRIP = 3
+local HOVER_STRIP = 4
 local POD_SPRING: ui.SpringSpec = { damping = 0.92, stiffness = 2200 }
-local TRANSPARENT: ui.Color = { 0, 0, 0, 0 }
+
+local DOCK_SILHOUETTE_WGSL = [[
+fn sd_box(p: vec2<f32>, b: vec2<f32>) -> f32 {
+    let q = abs(p) - b;
+    return length(max(q, vec2<f32>(0.0))) + min(max(q.x, q.y), 0.0);
+}
+
+fn smin(a: f32, b: f32, k: f32) -> f32 {
+    if (k <= 0.001) {
+        return min(a, b);
+    }
+    let h = max(k - abs(a - b), 0.0) / k;
+    return min(a, b) - h * h * k * 0.25;
+}
+
+fn ui_shader(in: UiShaderInput) -> vec4<f32> {
+    let size = max(in.half_size * 2.0, vec2<f32>(1.0));
+    let p = in.local_pos + in.half_size;
+
+    let dl = in.params.x * size.x;
+    let dr = in.params.y * size.x;
+    let pill_h = in.params.z * size.y;
+    let dock_r = in.params.w * size.y;
+    let dy = size.y - pill_h;
+
+    let dock_c = vec2<f32>((dl + dr) * 0.5, dy + pill_h * 0.5);
+    let dock_b = vec2<f32>(max((dr - dl) * 0.5, 0.0), max(pill_h * 0.5, 0.0));
+    var d = sdRoundedBox(p - dock_c, dock_b, vec4<f32>(dock_r, dock_r, 0.0, 0.0));
+
+    let f_half = vec2<f32>(dock_r * 0.5);
+    let fl_box = sd_box(p - vec2<f32>(dl - dock_r * 0.5, size.y - dock_r * 0.5), f_half);
+    let fl = max(fl_box, dock_r - length(p - vec2<f32>(dl - dock_r, size.y - dock_r)));
+    let fr_box = sd_box(p - vec2<f32>(dr + dock_r * 0.5, size.y - dock_r * 0.5), f_half);
+    let fr = max(fr_box, dock_r - length(p - vec2<f32>(dr + dock_r, size.y - dock_r)));
+    d = min(d, min(fl, fr));
+
+    let pod_h = in.extra.z * size.y;
+    if (pod_h > 0.5) {
+        let pl = in.extra.x * size.x;
+        let pr = in.extra.y * size.x;
+        let pod_r = in.extra.w * size.y;
+        let pod_c = vec2<f32>((pl + pr) * 0.5, pod_h * 0.5);
+        let pod_b = vec2<f32>(max((pr - pl) * 0.5, 0.0), max(pod_h * 0.5, 0.0));
+        let d_pod = sdRoundedBox(p - pod_c, pod_b, vec4<f32>(pod_r, pod_r, pod_r, pod_r));
+        d = smin(d, d_pod, in.radii.x);
+    }
+
+    let alpha = smoothstep(0.5, -0.5, d);
+    return vec4<f32>(in.color.rgb, in.color.a * alpha);
+}
+]]
+
+local dock_shader: ui.UiShader? = nil
+
+local function get_dock_shader(): ui.UiShader
+    if dock_shader == nil then
+        local sh, err = ui.shader(DOCK_SILHOUETTE_WGSL)
+        if sh == nil then
+            error(err or "failed to compile dock silhouette shader")
+        end
+        dock_shader = sh
+    end
+    return dock_shader :: ui.UiShader
+end
 
 local function has_active_window(): boolean
     local active = wm.active_window:get()
@@ -82,117 +145,11 @@ local function compute_window_size(pill_w: number): (number, number)
     return full_w, full_h
 end
 
--- TODO(hati): replace clipped thick-border rings once DrawCtx supports paths or concave fillets.
-local function draw_ring(dc: ui.DrawCtx, cx: number, cy: number, inner_r: number, col: ui.Color)
-    local bw = inner_r + 4
-    local outer_r = inner_r + bw
-    dc:rect(cx - outer_r, cy - outer_r, outer_r * 2, outer_r * 2, TRANSPARENT, {
-        radius = outer_r,
-        border_width = bw,
-        border_color = col,
-    })
-end
-
-local function draw_concave_fillet(
-    dc: ui.DrawCtx,
-    x0: number,
-    y0: number,
-    r: number,
-    corner: "br" | "bl" | "tr" | "tl",
-    col: ui.Color
-)
-    if r < 1 then
-        return
-    end
-    local cx = if corner == "br" or corner == "tr" then x0 else x0 + r
-    local cy = if corner == "br" or corner == "bl" then y0 else y0 + r
-    local clip_x = if corner == "bl" or corner == "tl" then x0 - 1 else x0
-    local clip_y = if corner == "tr" or corner == "tl" then y0 - 1 else y0
-    dc:push_clip(clip_x, clip_y, r + 1, r + 1)
-    draw_ring(dc, cx, cy, r, col)
-    dc:pop_clip()
-end
-
-local function draw_overhang_s_concave(
-    dc: ui.DrawCtx,
-    side: "left" | "right",
-    wall_x: number,
-    pod_edge_x: number,
-    dy: number,
-    r: number,
-    over: number,
-    col: ui.Color
-)
-    local cy_diff = math.sqrt(math.max(0, 4 * r * over - over * over))
-    local y_top = dy - r
-    local my = y_top + cy_diff * 0.5
-    local y_bot = y_top + cy_diff
-    local cx = if side == "right" then wall_x + r else wall_x - r
-    local clip_x = if side == "right" then wall_x - 1 else pod_edge_x - 1
-    dc:push_clip(clip_x, my, over + 2, (y_bot - my) + 2)
-    draw_ring(dc, cx, y_bot, r, col)
-    dc:pop_clip()
-end
-
-local function draw_shoulder_fillet(
-    dc: ui.DrawCtx,
-    side: "left" | "right",
-    wall_x: number,
-    pod_edge_x: number,
-    dy: number,
-    dock_r: number,
-    fillet_r: number,
-    col: ui.Color
-)
-    if fillet_r < 1 then
-        return
-    end
-    local inset = if side == "left" then pod_edge_x - wall_x else wall_x - pod_edge_x
-    if inset >= dock_r + fillet_r then
-        if side == "left" then
-            draw_concave_fillet(dc, pod_edge_x - fillet_r, dy - fillet_r, fillet_r, "br", col)
-        else
-            draw_concave_fillet(dc, pod_edge_x, dy - fillet_r, fillet_r, "bl", col)
-        end
-        return
-    end
-    if inset <= 0 then
-        return
-    end
-
-    if inset < dock_r then
-        local fill_x = if side == "left" then pod_edge_x else wall_x - dock_r
-        dc:rect(fill_x, dy - 1, dock_r - inset, dock_r + 1, col)
-    end
-
-    local sum_r = dock_r + fillet_r
-    local dx = sum_r - inset
-    local dy_c = math.sqrt(math.max(0, sum_r * sum_r - dx * dx))
-    local cy = dy + dock_r - dy_c
-    local t_ratio = dock_r / sum_r
-    local ty = dy + dock_r - dy_c * t_ratio
-    local clip_h = (ty + 0.5) - cy
-    if clip_h < 0.5 then
-        return
-    end
-
-    local cx = if side == "left" then pod_edge_x - fillet_r else pod_edge_x + fillet_r
-    local tx = if side == "left"
-        then (wall_x + dock_r) - dx * t_ratio
-        else (wall_x - dock_r) + dx * t_ratio
-    local clip_x = if side == "left" then tx else pod_edge_x - 1
-    local clip_w = if side == "left" then (pod_edge_x + 1) - tx else tx - (pod_edge_x - 1)
-    if clip_w >= 0.5 then
-        dc:push_clip(clip_x, cy, clip_w, clip_h)
-        draw_ring(dc, cx, cy, fillet_r, col)
-        dc:pop_clip()
-    end
-end
-
 local function draw_dock_silhouette(
     dc: ui.DrawCtx,
     ox: number,
     oy: number,
+    body_w: number,
     body_h: number,
     dock_left: number,
     dock_right: number,
@@ -201,76 +158,30 @@ local function draw_dock_silhouette(
     pod_w: number,
     col: ui.Color
 )
-    local R = RADIUS
-    local dy = oy + body_h - PILL_H
-    local dl = ox + dock_left
-    local dr = ox + dock_right
-    local dock_w = dock_right - dock_left
-    local pl = ox + pod_left
-    local pr = pl + pod_w
-    local has_pod = pod_area_h > 1
-    local open_t = math.clamp(pod_area_h / 36, 0, 1)
-
-    local tl_r = if has_pod and pl <= dl then R * (1 - open_t) else R
-    local tr_r = if has_pod and pr >= dr then R * (1 - open_t) else R
-
-    dc:rect(dl, dy, dock_w, PILL_H, col, { radius = { tl_r, tr_r, 0, 0 } })
-    draw_concave_fillet(dc, dl - R, oy + body_h - R, R, "br", col)
-    draw_concave_fillet(dc, dr, oy + body_h - R, R, "bl", col)
-
-    if not has_pod then
+    if body_w <= 0 or body_h <= 0 then
         return
     end
+    local has_pod = pod_area_h > 1
+    local open_t = math.clamp(pod_area_h / 36, 0, 1)
+    local prad = if has_pod then math.min(POD_RADIUS, pod_area_h * 0.45, pod_w * 0.3) else 0
+    local blend_k = if has_pod then math.min(18, pod_area_h * 0.5) * open_t else 0
 
-    local prad = math.min(POD_RADIUS, pod_area_h * 0.45, pod_w * 0.3)
-    local over_l = math.max(0, dl - pl)
-    local over_r = math.max(0, pr - dr)
-    local pbl_r = if over_l > 0 then prad else 0
-    local pbr_r = if over_r > 0 then prad else 0
-
-    dc:rect(pl, oy, pod_w, pod_area_h, col, {
-        radius = { prad, prad, pbr_r, pbl_r },
+    dc:shader(ox, oy, body_w, body_h, get_dock_shader(), {
+        color = col,
+        radius = { blend_k, 0, 0, 0 },
+        params = {
+            dock_left / body_w,
+            dock_right / body_w,
+            PILL_H / body_h,
+            RADIUS / body_h,
+        },
+        extra = {
+            pod_left / body_w,
+            (pod_left + pod_w) / body_w,
+            if has_pod then pod_area_h / body_h else 0,
+            prad / body_h,
+        },
     })
-
-    local seam_l = math.max(pl, dl)
-    local seam_r = math.min(pr, dr)
-    if seam_r > seam_l then
-        dc:rect(seam_l, dy - 1, seam_r - seam_l, 2, col)
-    end
-
-    local max_wall = PILL_H - R
-    local fillet_r = math.min(18, math.max(0, pod_area_h - prad))
-    local max_over_f = 22 * open_t
-
-    if pl > dl then
-        draw_shoulder_fillet(dc, "left", dl, pl, dy, R, fillet_r, col)
-    elseif over_l > 0 then
-        local fill_w = math.min(prad, pr - dl)
-        if fill_w > 0 and open_t > 0.05 then
-            dc:rect(dl, dy - prad, fill_w, prad + 1, col)
-        end
-        if over_l < prad * 2 then
-            draw_overhang_s_concave(dc, "left", dl, pl, dy, prad, over_l, col)
-        else
-            local fl = math.min(max_over_f, over_l - prad, max_wall)
-            draw_concave_fillet(dc, dl - fl, dy, fl, "tr", col)
-        end
-    end
-
-    if pr < dr then
-        draw_shoulder_fillet(dc, "right", dr, pr, dy, R, fillet_r, col)
-    elseif over_r > 0 then
-        local fill_w = math.min(prad, dr - pl)
-        if fill_w > 0 and open_t > 0.05 then
-            dc:rect(dr - fill_w, dy - prad, fill_w, prad + 1, col)
-        end
-        if over_r < prad * 2 then
-            draw_overhang_s_concave(dc, "right", dr, pr, dy, prad, over_r, col)
-        else
-            local fr = math.min(max_over_f, over_r - prad, max_wall)
-            draw_concave_fillet(dc, dr, dy, fr, "tl", col)
-        end
-    end
 end
 
 local function render_dots(window_count: number, active: boolean, colors: theme.Palette): ui.Node
@@ -578,16 +489,32 @@ local function spawn_dock_window(output_name: string?, taskbar: taskbar_mod.Task
         )
         local pod_left_px = math.max(0, math.floor((actual_w * 0.5 + smooth_pod_dx - pod_w_px * 0.5) + 0.5))
 
-        if actual_h <= HOVER_STRIP then
-            w:input_region(nil)
+        local hidden_offset = THICKNESS + 16
+        local slide = ui.spring(
+            wm_helpers.output_key(out_key, "dock_slide"),
+            if revealed then 0 else hidden_offset,
+            motion.fast_effects
+        )
+        local slide_px = math.max(0, math.floor(slide + 0.5))
+
+        local dock_x = math.max(0, dock_pill_left - RADIUS)
+        local dock_hit_w = math.min(actual_w, dock_pill_right + RADIUS) - dock_x
+        if not revealed and slide_px >= hidden_offset then
+            w:input_region({
+                {
+                    x = dock_x,
+                    y = math.max(0, actual_h - HOVER_STRIP),
+                    w = dock_hit_w,
+                    h = HOVER_STRIP,
+                },
+            })
         else
-            local dock_x = math.max(0, dock_pill_left - RADIUS)
             local dock_y = math.max(0, actual_h - PILL_H - 8)
             local rects: { ui.InputRect } = {
                 {
                     x = dock_x,
                     y = dock_y,
-                    w = math.min(actual_w, dock_pill_right + RADIUS) - dock_x,
+                    w = dock_hit_w,
                     h = actual_h - dock_y,
                 },
             }
@@ -603,14 +530,6 @@ local function spawn_dock_window(output_name: string?, taskbar: taskbar_mod.Task
             end
             w:input_region(rects)
         end
-
-        local hidden_offset = THICKNESS + 16
-        local slide = ui.spring(
-            wm_helpers.output_key(out_key, "dock_slide"),
-            if revealed then 0 else hidden_offset,
-            motion.fast_effects
-        )
-        local slide_px = math.max(0, math.floor(slide + 0.5))
 
         local icon_children: { ui.Node } = {}
         local idx = 0
@@ -691,6 +610,7 @@ local function spawn_dock_window(output_name: string?, taskbar: taskbar_mod.Task
                     dc,
                     box.x,
                     box.y,
+                    box.w,
                     box.h,
                     dock_pill_left,
                     dock_pill_right,
@@ -730,7 +650,6 @@ local function spawn_dock_window(output_name: string?, taskbar: taskbar_mod.Task
 
     local last_w = init_w
     local last_h = init_h
-    local collapsed_sig = state.signal(false)
 
     local function leave_dock()
         if hovered:peek() then
@@ -750,13 +669,10 @@ local function spawn_dock_window(output_name: string?, taskbar: taskbar_mod.Task
     local stop_collapse = state.effect(function()
         local rev = is_revealed()
         collapse_timer = cancel_timer(collapse_timer)
-        if rev then
-            collapsed_sig:set(false)
-        else
+        if not rev then
             collapse_timer = time.after(220, function()
                 collapse_timer = nil
                 if not is_revealed() then
-                    collapsed_sig:set(true)
                     preview_entry_sig:set(nil)
                     stop_wm_previews()
                 end
@@ -767,13 +683,8 @@ local function spawn_dock_window(output_name: string?, taskbar: taskbar_mod.Task
 
     local stop_layout = state.effect(function()
         local entries = taskbar.entries:get()
-        local collapsed = collapsed_sig:get()
         local pill_w = compute_dock_layout(#entries.pinned, #entries.active)
         local w, h = compute_window_size(pill_w)
-        if collapsed then
-            w = pill_w + RADIUS * 2
-            h = HOVER_STRIP
-        end
         if w ~= last_w or h ~= last_h then
             last_w = w
             last_h = h
