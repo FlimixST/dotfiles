@@ -5,7 +5,6 @@ local m3e = require("@hati/m3e")
 local notifications = require("@hati/notifications")
 local state = require("@hati/state")
 local sysinfo = require("@hati/sysinfo")
-local time = require("@hati/time")
 local ui = require("@hati/ui")
 
 local config = require("../../config")
@@ -49,17 +48,7 @@ local function render_notification_card(
         })
     end
 
-    -- TODO(hati): remove once Notification.timestamp uses Unix seconds (os.time()) instead of monotonic ms.
-    local ts_sec: number
-    if item.timestamp >= 1e9 and item.timestamp < 1e11 then
-        ts_sec = item.timestamp
-    elseif item.timestamp > 0 then
-        local age_s = math.max(0, math.floor((time.now() - item.timestamp) / 1000))
-        ts_sec = os.time() - age_s
-    else
-        ts_sec = os.time()
-    end
-    local time_str = os.date(config.time.format, ts_sec) :: string
+    local time_str = os.date(config.time.format, item.timestamp) :: string
 
     local rows: { ui.Node } = {
         ui.row({
@@ -178,14 +167,9 @@ end
 local function start(): (() -> ())?
     local username = text.truncate_utf8(fs.env("USER") or "user", 18)
     local hostname = text.truncate_utf8(read_hostname(), 18)
-    -- TODO(hati): remove hidden_ids once notifications exposes per-item history removal.
-    local hidden_ids: { [number]: boolean } = {}
-    local hidden_ver = state.signal(0)
-
     local function dismiss_item(id: number)
-        hidden_ids[id] = true
-        hidden_ver:set(hidden_ver:peek() + 1)
         notifications.dismiss(id)
+        notifications.remove_history(id)
     end
 
     local wall_sig = state.computed(function(): string?
@@ -225,19 +209,16 @@ local function start(): (() -> ())?
             local alpha = anim.alpha
             local c_alpha = anim.content_alpha
 
-            local _hv = hidden_ver:get()
             local active_list = notifications.list:get()
             local hist_list = notifications.history:get()
             local items: { notifications.Notification } = {}
             local seen: { [number]: boolean } = {}
             for _, item in ipairs(active_list) do
-                if not hidden_ids[item.id] then
-                    seen[item.id] = true
-                    items[#items + 1] = item
-                end
+                seen[item.id] = true
+                items[#items + 1] = item
             end
             for _, item in ipairs(hist_list) do
-                if not seen[item.id] and not hidden_ids[item.id] then
+                if not seen[item.id] then
                     items[#items + 1] = item
                 end
             end
@@ -386,8 +367,6 @@ local function start(): (() -> ())?
                                 variant = "tonal",
                                 disabled = #items == 0,
                                 on_click = function()
-                                    table.clear(hidden_ids)
-                                    hidden_ver:set(hidden_ver:peek() + 1)
                                     notifications.dismiss_all()
                                     notifications.clear_history()
                                 end,

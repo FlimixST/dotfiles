@@ -205,17 +205,7 @@ local function start(): (() -> ())?
             })
         end
 
-        -- TODO(hati): remove once Notification.timestamp uses Unix seconds (os.time()) instead of monotonic ms.
-        local ts_sec: number
-        if item.timestamp >= 1e9 and item.timestamp < 1e11 then
-            ts_sec = item.timestamp
-        elseif item.timestamp > 0 then
-            local age_s = math.max(0, math.floor((time.now() - item.timestamp) / 1000))
-            ts_sec = os.time() - age_s
-        else
-            ts_sec = os.time()
-        end
-        local time_str = os.date(config.time.format, ts_sec) :: string
+        local time_str = os.date(config.time.format, item.timestamp) :: string
         local app_label = if item.app_name ~= "" then item.app_name else "App"
 
         local rows: { ui.Node } = {
