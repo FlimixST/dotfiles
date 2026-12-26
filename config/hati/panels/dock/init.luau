@@ -327,14 +327,6 @@ local function spawn_dock_window(output_name: string?, taskbar: taskbar_mod.Task
     local preview_open_sig = state.signal(false)
     local anchor_dx_sig = state.signal(0)
 
-    local hit_dock_l = 0
-    local hit_dock_r = 0
-    local hit_dock_top = 0
-    local hit_pod_active = false
-    local hit_pod_l = 0
-    local hit_pod_r = 0
-    local hit_pod_top = 0
-
     local open_prev_timer: number? = nil
     local collapse_timer: number? = nil
     local previews_started = false
@@ -586,13 +578,31 @@ local function spawn_dock_window(output_name: string?, taskbar: taskbar_mod.Task
         )
         local pod_left_px = math.max(0, math.floor((actual_w * 0.5 + smooth_pod_dx - pod_w_px * 0.5) + 0.5))
 
-        hit_dock_l = dock_pill_left - RADIUS
-        hit_dock_r = dock_pill_right + RADIUS
-        hit_dock_top = actual_h - PILL_H - 8
-        hit_pod_active = area_h_px > 2
-        hit_pod_l = pod_left_px - 8
-        hit_pod_r = pod_left_px + pod_w_px + 8
-        hit_pod_top = actual_h - PILL_H - area_h_px - 8
+        if actual_h <= HOVER_STRIP then
+            w:input_region(nil)
+        else
+            local dock_x = math.max(0, dock_pill_left - RADIUS)
+            local dock_y = math.max(0, actual_h - PILL_H - 8)
+            local rects: { ui.InputRect } = {
+                {
+                    x = dock_x,
+                    y = dock_y,
+                    w = math.min(actual_w, dock_pill_right + RADIUS) - dock_x,
+                    h = actual_h - dock_y,
+                },
+            }
+            if area_h_px > 2 then
+                local pod_x = math.max(0, pod_left_px - 8)
+                local pod_y = math.max(0, actual_h - PILL_H - area_h_px - 8)
+                rects[2] = {
+                    x = pod_x,
+                    y = pod_y,
+                    w = math.min(actual_w, pod_left_px + pod_w_px + 8) - pod_x,
+                    h = actual_h - pod_y,
+                }
+            end
+            w:input_region(rects)
+        end
 
         local hidden_offset = THICKNESS + 16
         local slide = ui.spring(
@@ -729,17 +739,9 @@ local function spawn_dock_window(output_name: string?, taskbar: taskbar_mod.Task
         close_preview_now()
     end
 
-    -- TODO(hati): replace manual hit-testing with sub-rect input_region once ui.window supports it.
-    win:on("move", function(x: number, y: number)
-        local in_bounds = collapsed_sig:peek()
-            or (x >= hit_dock_l and x <= hit_dock_r and y >= hit_dock_top)
-            or (hit_pod_active and x >= hit_pod_l and x <= hit_pod_r and y >= hit_pod_top)
-        if in_bounds then
-            if not hovered:peek() then
-                hovered:set(true)
-            end
-        else
-            leave_dock()
+    win:on("move", function()
+        if not hovered:peek() then
+            hovered:set(true)
         end
     end)
 
