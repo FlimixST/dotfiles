@@ -72,27 +72,32 @@ function sheet.motion(
     local sy = ui.spring(
         key .. "_sy",
         if is_open then 1.0 else closed_sy,
-        if is_open then SPEC.open_sy else SPEC.close_size
+        if is_open then SPEC.open_sy else SPEC.close_size,
+        closed_sy
     )
     local sx = ui.spring(
         key .. "_sx",
         if is_open then 1.0 else closed_sx,
-        if is_open then SPEC.open_sx else SPEC.close_size
+        if is_open then SPEC.open_sx else SPEC.close_size,
+        closed_sx
     )
     local card_a = ui.spring(
         key .. "_ca",
         if is_open then 1.0 else 0.0,
-        if is_open then SPEC.open_alpha else SPEC.close_alpha
+        if is_open then SPEC.open_alpha else SPEC.close_alpha,
+        0.0
     )
     local content_a = ui.spring(
         key .. "_cta",
         if show_ct then 1.0 else 0.0,
-        if show_ct then SPEC.open_content_alpha else SPEC.close_content_alpha
+        if show_ct then SPEC.open_content_alpha else SPEC.close_content_alpha,
+        0.0
     )
     local content_shift = ui.spring(
         key .. "_cts",
         if show_ct then 0.0 else 1.0,
-        if show_ct then SPEC.open_content_shift else SPEC.close_content_shift
+        if show_ct then SPEC.open_content_shift else SPEC.close_content_shift,
+        1.0
     )
 
     local alpha = math.clamp(card_a, 0, 1)
@@ -116,7 +121,6 @@ function sheet.controller(opts: SheetWindowOpts): SheetController
     local win: ui.Window? = nil
     local anim_open = state.signal(false)
     local show_content = state.signal(false)
-    local launch_timer: number? = nil
     local content_timer: number? = nil
     local destroy_timer: number? = nil
     local closing = false
@@ -125,10 +129,6 @@ function sheet.controller(opts: SheetWindowOpts): SheetController
     local content_delay = opts.content_delay_ms or 80
 
     local function cancel_timers()
-        if launch_timer ~= nil then
-            time.cancel(launch_timer)
-            launch_timer = nil
-        end
         if content_timer ~= nil then
             time.cancel(content_timer)
             content_timer = nil
@@ -177,7 +177,7 @@ function sheet.controller(opts: SheetWindowOpts): SheetController
         end
 
         if win == nil then
-            anim_open:set(false)
+            anim_open:set(true)
             show_content:set(false)
             local wopts = opts.window_options()
             win = ui.window(wopts, function(w: ui.Window): ui.Node?
@@ -196,11 +196,6 @@ function sheet.controller(opts: SheetWindowOpts): SheetController
                     return nil
                 end
                 return opts.render(w, m, is_open)
-            end)
-            -- TODO(hati): remove 16ms launch timer once ui.spring supports an initial value.
-            launch_timer = time.after(16, function()
-                launch_timer = nil
-                anim_open:set(true)
             end)
         else
             anim_open:set(true)

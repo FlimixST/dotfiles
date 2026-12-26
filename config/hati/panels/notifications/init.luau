@@ -29,10 +29,8 @@ local TOAST_SPRING: ui.SpringSpec = { damping = 0.82, stiffness = 520 }
 type ToastEntry = {
     id: number,
     item: notifications.Notification,
-    entered: boolean,
     open: boolean,
     hovered: boolean,
-    enter_timer: number?,
     expire_timer: number?,
     remove_timer: number?,
 }
@@ -134,7 +132,6 @@ local function start(): (() -> ())?
             return
         end
         local entry = toasts[idx]
-        entry.enter_timer = cancel_timer(entry.enter_timer)
         entry.expire_timer = cancel_timer(entry.expire_timer)
         entry.remove_timer = cancel_timer(entry.remove_timer)
         table.remove(toasts, idx)
@@ -151,7 +148,6 @@ local function start(): (() -> ())?
             return
         end
         local entry = toasts[idx]
-        entry.enter_timer = cancel_timer(entry.enter_timer)
         entry.expire_timer = cancel_timer(entry.expire_timer)
         if not entry.open then
             return
@@ -186,8 +182,8 @@ local function start(): (() -> ())?
     local function render_toast(entry: ToastEntry, colors: theme.Palette): ui.Node
         local item = entry.item
         local is_critical = item.urgency == 2
-        local target_p = if entry.open and entry.entered then 1 else 0
-        local progress = ui.spring("notif_toast_" .. tostring(item.id), target_p, TOAST_SPRING)
+        local target_p = if entry.open then 1 else 0
+        local progress = ui.spring("notif_toast_" .. tostring(item.id), target_p, TOAST_SPRING, 0)
         local alpha = math.clamp(progress, 0, 1)
         local shift_x = math.floor((1 - progress) * 44 + 0.5)
 
@@ -413,27 +409,16 @@ local function start(): (() -> ())?
         local entry: ToastEntry = {
             id = item.id,
             item = item,
-            entered = false,
             open = true,
             hovered = false,
-            enter_timer = nil,
             expire_timer = nil,
             remove_timer = nil,
         }
         table.insert(toasts, 1, entry)
-        -- TODO(hati): remove 16ms launch timer once ui.spring supports an initial value.
-        entry.enter_timer = time.after(16, function()
-            entry.enter_timer = nil
-            if entry.open then
-                entry.entered = true
-                bump()
-            end
-        end)
         arm_expire_timer(entry, toast_timeout_ms(item))
 
         while #toasts > MAX_VISIBLE do
             local oldest = toasts[#toasts]
-            oldest.enter_timer = cancel_timer(oldest.enter_timer)
             oldest.expire_timer = cancel_timer(oldest.expire_timer)
             oldest.remove_timer = cancel_timer(oldest.remove_timer)
             table.remove(toasts, #toasts)
@@ -490,7 +475,6 @@ local function start(): (() -> ())?
         stop_list_watch()
         stop_sidebar_watch()
         for _, entry in ipairs(toasts) do
-            entry.enter_timer = cancel_timer(entry.enter_timer)
             entry.expire_timer = cancel_timer(entry.expire_timer)
             entry.remove_timer = cancel_timer(entry.remove_timer)
         end

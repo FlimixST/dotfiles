@@ -93,9 +93,9 @@ function tray_menu.create(): TrayMenuController
     local popup_win: ui.Window? = nil
     local popup_parent: ui.Window? = nil
     local last_anchor: TrayMenuAnchor = { x = 0, y = 0, w = 24, h = 24 }
-    local launch_timer: number? = nil
     local close_timer: number? = nil
     local closing = false
+    local open_gen = 0
 
     local function cancel_timer(tid: number?): number?
         if tid ~= nil then
@@ -109,7 +109,6 @@ function tray_menu.create(): TrayMenuController
     end
 
     local function hide_now()
-        launch_timer = cancel_timer(launch_timer)
         close_timer = cancel_timer(close_timer)
         closing = false
         is_open:set(false)
@@ -127,7 +126,6 @@ function tray_menu.create(): TrayMenuController
     end
 
     local function close()
-        launch_timer = cancel_timer(launch_timer)
         if not visible_sig:peek() then
             return
         end
@@ -331,7 +329,7 @@ function tray_menu.create(): TrayMenuController
             return ui.box({ width = 0, height = 0 })
         end
 
-        local anim = sheet.motion("tray_menu", open_now, open_now, {
+        local anim = sheet.motion("tray_menu_" .. tostring(open_gen), open_now, open_now, {
             closed_sx = 0.65,
             closed_sy = 0.45,
             shift_max = 8,
@@ -509,9 +507,9 @@ function tray_menu.create(): TrayMenuController
             return
         end
 
-        launch_timer = cancel_timer(launch_timer)
         close_timer = cancel_timer(close_timer)
         closing = false
+        open_gen += 1
         active_item = item
         active_icon = icon_src
         root_entries = cleaned
@@ -524,18 +522,10 @@ function tray_menu.create(): TrayMenuController
         }
 
         ensure_popup(parent_win)
-        is_open:set(false)
+        is_open:set(true)
         visible_sig:set(true)
         bump()
         resize_and_show()
-
-        -- TODO(hati): remove 16ms launch timer once ui.spring supports an initial value.
-        launch_timer = time.after(16, function()
-            launch_timer = nil
-            if visible_sig:peek() and not closing then
-                is_open:set(true)
-            end
-        end)
     end
 
     local function is_open_for(item: tray.TrayItem): boolean

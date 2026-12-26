@@ -66,7 +66,6 @@ function popup_mod.create_manager(): PopupManager
     local pending_reopen: { spec: PopupSpec, out_name: string?, anchor: AnchorBox? }? = nil
     local close_timer: number? = nil
     local destroy_timer: number? = nil
-    local launch_timer: number? = nil
     local content_timer: number? = nil
 
     local open_sig = state.signal(false)
@@ -89,7 +88,6 @@ function popup_mod.create_manager(): PopupManager
 
     local function destroy_window()
         destroy_timer = cancel_timer(destroy_timer)
-        launch_timer = cancel_timer(launch_timer)
         content_timer = cancel_timer(content_timer)
         closing = false
         destroy_scheduled = false
@@ -189,7 +187,7 @@ function popup_mod.create_manager(): PopupManager
         end
 
         if win == nil then
-            open_sig:set(false)
+            open_sig:set(true)
             content_sig:set(false)
             win_out = out_name
             win_w = g.total_w
@@ -319,15 +317,7 @@ function popup_mod.create_manager(): PopupManager
 
             created:margin(g.edge_margin, 0, 0, g.left_px)
             win = created
-
-            -- TODO(hati): remove 16ms launch timer once ui.spring supports an initial value.
-            launch_timer = cancel_timer(launch_timer)
-            launch_timer = time.after(16, function()
-                launch_timer = nil
-                if target_hovered or popup_hovered then
-                    start_open_sequence()
-                end
-            end)
+            start_open_sequence()
         else
             if g.total_w ~= win_w or g.total_h ~= win_h then
                 win_w = g.total_w
