@@ -405,96 +405,126 @@ local function render_player_card(
         then fit_text(data.artist, RIGHT_W, theme.font_sizes.smaller, fonts.medium)
         else ""
 
-    local card_children: { ui.Node } = {}
+    local has_art = data.art_path ~= nil and data.art_path ~= ""
+    local card_layers: { ui.Node } = {}
+    if has_art and anim.alpha > 0.01 then
+        card_layers[#card_layers + 1] = ui.image(data.art_path :: string, {
+            position = "absolute",
+            left = 0,
+            top = 0,
+            width = "100%",
+            height = "100%",
+            fit = "cover",
+            blur = 28,
+            tint = { 255, 255, 255, math.floor(255 * anim.alpha) },
+        })
+        card_layers[#card_layers + 1] = ui.box({
+            position = "absolute",
+            left = 0,
+            top = 0,
+            width = "100%",
+            height = "100%",
+            background = ui.with_alpha(pal.layer0, anim.alpha * 0.62),
+        })
+    end
+
     if alpha > 0.01 then
-        card_children[1] = ui.row({
-            width = CARD_WIDTH - 26,
-            height = ART_SIZE,
-            gap = 15,
+        card_layers[#card_layers + 1] = ui.row({
+            width = "100%",
+            height = "100%",
+            padding = 13,
             align = "center",
-            margin_top = anim.shift_px,
+            justify = "center",
         }, {
-            art_node,
-            ui.column({
-                width = RIGHT_W,
+            ui.row({
+                width = CARD_WIDTH - 26,
                 height = ART_SIZE,
-                justify = "space_between",
-                clip = true,
+                gap = 15,
+                align = "center",
+                margin_top = anim.shift_px,
             }, {
-                ui.column({ width = "100%", gap = 2 }, {
-                    ui.text(title_display, {
-                        font = fonts.bold,
-                        font_size = theme.font_sizes.large,
-                        color = fade(pal.on_layer0),
-                    }),
-                    ui.text(artist_display, {
-                        font = fonts.medium,
-                        font_size = theme.font_sizes.smaller,
-                        color = fade(pal.subtext),
-                    }),
-                }),
-                ui.row({
-                    width = "100%",
+                art_node,
+                ui.column({
+                    width = RIGHT_W,
+                    height = ART_SIZE,
                     justify = "space_between",
-                    align = "end",
-                    margin_top = -14,
-                    gap = 8,
+                    clip = true,
                 }, {
-                    ui.text(time_text, {
-                        font = fonts.numbers,
-                        font_size = theme.font_sizes.small,
-                        color = fade(pal.subtext),
+                    ui.column({ width = "100%", gap = 2 }, {
+                        ui.text(title_display, {
+                            font = fonts.bold,
+                            font_size = theme.font_sizes.large,
+                            color = fade(pal.on_layer0),
+                        }),
+                        ui.text(artist_display, {
+                            font = fonts.medium,
+                            font_size = theme.font_sizes.smaller,
+                            color = fade(pal.subtext),
+                        }),
                     }),
-                    ui.box({
-                        key = play_key,
-                        width = 44,
-                        height = 44,
-                        radius = play_r,
-                        background = fade(play_bg_base),
-                        justify = "center",
-                        align = "center",
-                        cursor = "pointer",
-                        on_click = function()
-                            mpris.play_pause(player_name)
-                        end,
+                    ui.row({
+                        width = "100%",
+                        justify = "space_between",
+                        align = "end",
+                        margin_top = -14,
+                        gap = 8,
                     }, {
-                        icons.node(if data.playing then "pause" else "play_arrow", {
-                            size = 22,
-                            color = fade(play_fg),
-                            filled = true,
+                        ui.text(time_text, {
+                            font = fonts.numbers,
+                            font_size = theme.font_sizes.small,
+                            color = fade(pal.subtext),
+                        }),
+                        ui.box({
+                            key = play_key,
+                            width = 44,
+                            height = 44,
+                            radius = play_r,
+                            background = fade(play_bg_base),
+                            justify = "center",
+                            align = "center",
+                            cursor = "pointer",
+                            on_click = function()
+                                mpris.play_pause(player_name)
+                            end,
+                        }, {
+                            icons.node(if data.playing then "pause" else "play_arrow", {
+                                size = 22,
+                                color = fade(play_fg),
+                                filled = true,
+                            }),
                         }),
                     }),
-                }),
-                ui.row({
-                    width = "100%",
-                    align = "center",
-                    gap = 6,
-                }, {
-                    ui.box({ opacity = alpha }, {
-                        m3e.icon_button({
-                            key = key_prefix .. "_prev",
-                            theme = resolved.theme,
-                            icon = icons.symbol("skip_previous", true),
-                            size = 30,
-                            icon_size = 17,
-                            variant = "tonal",
-                            on_click = function()
-                                mpris.previous(player_name)
-                            end,
+                    ui.row({
+                        width = "100%",
+                        align = "center",
+                        gap = 6,
+                    }, {
+                        ui.box({ opacity = alpha }, {
+                            m3e.icon_button({
+                                key = key_prefix .. "_prev",
+                                theme = resolved.theme,
+                                icon = icons.symbol("skip_previous", true),
+                                size = 30,
+                                icon_size = 17,
+                                variant = "tonal",
+                                on_click = function()
+                                    mpris.previous(player_name)
+                                end,
+                            }),
                         }),
-                    }),
-                    progress_bar,
-                    ui.box({ opacity = alpha }, {
-                        m3e.icon_button({
-                            key = key_prefix .. "_next",
-                            theme = resolved.theme,
-                            icon = icons.symbol("skip_next", true),
-                            size = 30,
-                            icon_size = 17,
-                            variant = "tonal",
-                            on_click = function()
-                                mpris.next(player_name)
-                            end,
+                        progress_bar,
+                        ui.box({ opacity = alpha }, {
+                            m3e.icon_button({
+                                key = key_prefix .. "_next",
+                                theme = resolved.theme,
+                                icon = icons.symbol("skip_next", true),
+                                size = 30,
+                                icon_size = 17,
+                                variant = "tonal",
+                                on_click = function()
+                                    mpris.next(player_name)
+                                end,
+                            }),
                         }),
                     }),
                 }),
@@ -502,20 +532,17 @@ local function render_player_card(
         })
     end
 
-    return ui.row({
+    return ui.stack({
         key = key_prefix .. "_card",
         width = cur_w,
         height = cur_h,
-        padding = 13,
         radius = card_r,
         background = ui.with_alpha(pal.layer0, anim.alpha),
-        align = "center",
-        justify = "center",
         clip = true,
         shadow = theme.shadow(3, anim.alpha),
         cursor = "default",
         on_click = function() end,
-    }, card_children)
+    }, card_layers)
 end
 
 return render_player_card

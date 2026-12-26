@@ -254,6 +254,7 @@ local function start(): (() -> ())?
                         height = PROFILE_H,
                         radius = 22,
                         fit = "cover",
+                        blur = 16,
                     })
                     profile_layers[#profile_layers + 1] = ui.box({
                         position = "absolute",
