@@ -124,7 +124,6 @@ function sheet.controller(opts: SheetWindowOpts): SheetController
     local content_timer: number? = nil
     local destroy_timer: number? = nil
     local closing = false
-    local destroy_scheduled = false
     local pending_reopen = false
     local content_delay = opts.content_delay_ms or 80
 
@@ -144,7 +143,6 @@ function sheet.controller(opts: SheetWindowOpts): SheetController
     local function destroy_win()
         cancel_timers()
         closing = false
-        destroy_scheduled = false
         anim_open:set(false)
         show_content:set(false)
         if win ~= nil then
@@ -171,7 +169,6 @@ function sheet.controller(opts: SheetWindowOpts): SheetController
         pending_reopen = false
         cancel_timers()
         closing = false
-        destroy_scheduled = false
         if opts.on_before_open ~= nil then
             opts.on_before_open()
         end
@@ -185,14 +182,7 @@ function sheet.controller(opts: SheetWindowOpts): SheetController
                 local ct = show_content:get()
                 local m = sheet.motion(opts.key, is_open, ct, opts.motion_opts)
                 if closing and not is_open and not m.visible then
-                    if not destroy_scheduled then
-                        destroy_scheduled = true
-                        if destroy_timer ~= nil then
-                            time.cancel(destroy_timer)
-                        end
-                        -- TODO(hati): remove 1ms defer once window:delete() is safe inside render().
-                        destroy_timer = time.after(1, destroy_win)
-                    end
+                    destroy_win()
                     return nil
                 end
                 return opts.render(w, m, is_open)
@@ -214,7 +204,6 @@ function sheet.controller(opts: SheetWindowOpts): SheetController
         end
         cancel_timers()
         closing = true
-        destroy_scheduled = false
         show_content:set(false)
         anim_open:set(false)
         -- Fallback cleanup in case the compositor stops ticking frame callbacks.

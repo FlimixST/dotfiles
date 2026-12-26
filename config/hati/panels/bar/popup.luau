@@ -62,7 +62,6 @@ function popup_mod.create_manager(): PopupManager
     local target_hovered = false
     local popup_hovered = false
     local closing = false
-    local destroy_scheduled = false
     local pending_reopen: { spec: PopupSpec, out_name: string?, anchor: AnchorBox? }? = nil
     local close_timer: number? = nil
     local destroy_timer: number? = nil
@@ -90,7 +89,6 @@ function popup_mod.create_manager(): PopupManager
         destroy_timer = cancel_timer(destroy_timer)
         content_timer = cancel_timer(content_timer)
         closing = false
-        destroy_scheduled = false
         popup_hovered = false
         if win ~= nil then
             local target = win
@@ -111,7 +109,6 @@ function popup_mod.create_manager(): PopupManager
 
     local function start_open_sequence()
         closing = false
-        destroy_scheduled = false
         pending_reopen = nil
         close_timer = cancel_timer(close_timer)
         destroy_timer = cancel_timer(destroy_timer)
@@ -131,7 +128,6 @@ function popup_mod.create_manager(): PopupManager
             close_timer = nil
             if not target_hovered and not popup_hovered then
                 closing = true
-                destroy_scheduled = false
                 content_timer = cancel_timer(content_timer)
                 content_sig:set(false)
                 open_sig:set(false)
@@ -216,11 +212,9 @@ function popup_mod.create_manager(): PopupManager
 
                 local anim = sheet.motion("bar_popup", is_open, show_content)
                 if not anim.visible then
-                    if closing and not is_open and not destroy_scheduled then
-                        destroy_scheduled = true
-                        destroy_timer = cancel_timer(destroy_timer)
-                        -- TODO(hati): remove 1ms defer once window:delete() is safe inside render().
-                        destroy_timer = time.after(1, destroy_window)
+                    if closing and not is_open then
+                        destroy_window()
+                        return nil
                     end
                     return ui.box({ width = cur_g.total_w, height = cur_g.total_h })
                 end

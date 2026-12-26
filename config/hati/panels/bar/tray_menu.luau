@@ -336,9 +336,7 @@ function tray_menu.create(): TrayMenuController
         })
         if not open_now and not anim.visible then
             if closing then
-                close_timer = cancel_timer(close_timer)
-                -- TODO(hati): remove 1ms defer once window:hide() is safe inside render().
-                close_timer = time.after(1, hide_now)
+                hide_now()
             end
             return ui.box({ width = 0, height = 0 })
         end

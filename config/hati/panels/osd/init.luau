@@ -31,7 +31,6 @@ local function start(): (() -> ())?
     local bright_sig = state.signal(brightness.percent:peek())
 
     local hide_timer: number? = nil
-    local close_timer: number? = nil
     local win: ui.Window? = nil
     local win_output: string? = nil
     local win_w = 0
@@ -45,13 +44,6 @@ local function start(): (() -> ())?
         end
     end
 
-    local function cancel_close_timer()
-        if close_timer ~= nil then
-            time.cancel(close_timer)
-            close_timer = nil
-        end
-    end
-
     local function close_osd()
         cancel_hide_timer()
         open_sig:set(false)
@@ -62,7 +54,6 @@ local function start(): (() -> ())?
     end
 
     local function destroy_win()
-        cancel_close_timer()
         if win ~= nil then
             win:delete()
             win = nil
@@ -71,7 +62,6 @@ local function start(): (() -> ())?
     end
 
     local function ensure_win()
-        cancel_close_timer()
         local elev = theme.sizes.elevation_margin
 
         local total_w = PILL_WIDTH + 2 * elev
@@ -113,18 +103,9 @@ local function start(): (() -> ())?
             })
 
             if not is_open and not motion.visible then
-                if close_timer == nil then
-                    -- TODO(hati): remove 1ms defer once window:delete() is safe inside render().
-                    close_timer = time.after(1, function()
-                        close_timer = nil
-                        if not open_sig:peek() then
-                            destroy_win()
-                        end
-                    end)
-                end
-                return ui.box({ width = total_w, height = total_h })
+                destroy_win()
+                return nil
             end
-            cancel_close_timer()
 
             local target_val = if kind == "brightness" then (br / 100) else (vol / 100)
             local smooth_val = ui.spring("osd_value", target_val, {
