@@ -62,10 +62,9 @@ local function tb_icon_btn(
     local hovered = if disabled then false else ui.interaction(key).hovered
     local node = m3e.icon_button({
         key = key,
-        glyph = icons.glyph(icon_name),
-        font = icons.font(selected),
+        icon = icons.symbol(icon_name, selected),
         size = 38,
-        icon_size = 24,
+        icon_size = 19,
         variant = if selected then "tonal" else "standard",
         selected = selected,
         disabled = disabled,
@@ -287,10 +286,9 @@ function toolbar.render_floating(opts: ToolbarOpts): { ui.Node }
     end
     local copy_fab = m3e.icon_button({
         key = "rs_copy",
-        glyph = icons.glyph("content_copy"),
-        font = icons.font(true),
+        icon = icons.symbol("content_copy", true),
         size = 48,
-        icon_size = 28,
+        icon_size = 22,
         variant = "filled",
         shape = "square",
         selected = false,
@@ -306,7 +304,6 @@ function toolbar.render_floating(opts: ToolbarOpts): { ui.Node }
         align = "center",
         on_press = function() end,
     }, {
-        -- TODO(hati): switch to m3e.button_group once items support glyph + font.
         ui.row({
             height = tb_h,
             padding_x = 7,

@@ -474,10 +474,9 @@ local function render_player_card(
                         m3e.icon_button({
                             key = key_prefix .. "_prev",
                             theme = resolved.theme,
-                            glyph = icons.glyph("skip_previous"),
-                            font = icons.font(true),
+                            icon = icons.symbol("skip_previous", true),
                             size = 30,
-                            icon_size = 22,
+                            icon_size = 17,
                             variant = "tonal",
                             on_click = function()
                                 mpris.previous(player_name)
@@ -489,10 +488,9 @@ local function render_player_card(
                         m3e.icon_button({
                             key = key_prefix .. "_next",
                             theme = resolved.theme,
-                            glyph = icons.glyph("skip_next"),
-                            font = icons.font(true),
+                            icon = icons.symbol("skip_next", true),
                             size = 30,
-                            icon_size = 22,
+                            icon_size = 17,
                             variant = "tonal",
                             on_click = function()
                                 mpris.next(player_name)

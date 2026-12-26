@@ -11,10 +11,9 @@ local icons = require("../../../theme/icons")
 local function util_btn(key: string, icon_name: string, on_click: () -> ()): ui.Node
     return m3e.icon_button({
         key = key,
-        glyph = icons.glyph(icon_name),
-        font = icons.font(),
+        icon = icons.symbol(icon_name),
         size = 24,
-        icon_size = 21,
+        icon_size = 17,
         variant = "standard",
         on_click = on_click,
     })

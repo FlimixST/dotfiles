@@ -239,10 +239,9 @@ function clock_popup.spec(): popup_mod.PopupSpec
             if expanded then
                 header_btns[#header_btns + 1] = m3e.icon_button({
                     key = "clk_prev_month",
-                    glyph = icons.glyph("chevron_left"),
-                    font = icons.font(),
+                    icon = icons.symbol("chevron_left"),
                     size = 28,
-                    icon_size = 22,
+                    icon_size = 17,
                     variant = "tonal",
                     on_click = function()
                         month_offset_sig:set(month_offset_sig:peek() - 1)
@@ -250,10 +249,9 @@ function clock_popup.spec(): popup_mod.PopupSpec
                 })
                 header_btns[#header_btns + 1] = m3e.icon_button({
                     key = "clk_next_month",
-                    glyph = icons.glyph("chevron_right"),
-                    font = icons.font(),
+                    icon = icons.symbol("chevron_right"),
                     size = 28,
-                    icon_size = 22,
+                    icon_size = 17,
                     variant = "tonal",
                     on_click = function()
                         month_offset_sig:set(month_offset_sig:peek() + 1)
@@ -262,10 +260,9 @@ function clock_popup.spec(): popup_mod.PopupSpec
             end
             header_btns[#header_btns + 1] = m3e.icon_button({
                 key = "clk_toggle_expand",
-                glyph = icons.glyph(if expanded then "expand_less" else "expand_more"),
-                font = icons.font(),
+                icon = icons.symbol(if expanded then "expand_less" else "expand_more"),
                 size = 28,
-                icon_size = 22,
+                icon_size = 17,
                 variant = if expanded then "filled" else "tonal",
                 selected = expanded,
                 on_click = function()

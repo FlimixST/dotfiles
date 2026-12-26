@@ -62,10 +62,9 @@ local function tool_icon_btn(
     return ui.box({ opacity = alpha }, {
         m3e.icon_button({
             key = key,
-            glyph = icons.glyph(icon_name),
-            font = icons.font(),
+            icon = icons.symbol(icon_name),
             size = 36,
-            icon_size = 23,
+            icon_size = 18,
             variant = if toggled then "tonal" else "standard",
             selected = toggled,
             on_click = on_click,
@@ -296,11 +295,10 @@ function toolbar.render(props: ToolbarProps): ui.Node?
             m3e.icon_button({
                 key = "ws_fab_close",
                 size = 40,
-                icon_size = 24,
+                icon_size = 19,
                 variant = "filled",
                 selected = true,
-                glyph = icons.glyph("close"),
-                font = icons.font(),
+                icon = icons.symbol("close"),
                 on_click = props.on_close,
             }),
         }),

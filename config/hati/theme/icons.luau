@@ -389,6 +389,13 @@ function icons.font(filled: boolean?): string
     return if filled then fonts.icons_filled else fonts.icons
 end
 
+function icons.symbol(name: string, filled: boolean?): ui.IconGlyph
+    return {
+        glyph = icons.glyph(name),
+        font = icons.font(filled),
+    }
+end
+
 function icons.node(name: string, opts: IconNodeOptions?): ui.Node
     local o = opts or {}
     return ui.text(icons.glyph(name), {

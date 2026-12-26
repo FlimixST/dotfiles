@@ -57,10 +57,9 @@ function audio_popup.create(): { spec: popup_mod.PopupSpec }
         }, {
             m3e.icon_button({
                 key = key_prefix .. "_mute",
-                glyph = icons.glyph(mute_icon),
-                font = icons.font(muted),
+                icon = icons.symbol(mute_icon, muted),
                 size = 34,
-                icon_size = 22,
+                icon_size = 17,
                 variant = if muted then "filled" else "outlined",
                 selected = muted,
                 on_click = on_toggle_mute,

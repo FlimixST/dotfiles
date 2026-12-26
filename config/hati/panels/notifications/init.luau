@@ -231,10 +231,9 @@ local function start(): (() -> ())?
                 }),
                 m3e.icon_button({
                     key = "toast_close_" .. tostring(item.id),
-                    glyph = icons.glyph("close"),
-                    font = icons.font(),
+                    icon = icons.symbol("close"),
                     size = 26,
-                    icon_size = 18,
+                    icon_size = 15,
                     variant = "standard",
                     on_click = function()
                         close_toast(item.id)

@@ -77,10 +77,9 @@ local function render_notification_card(
             }),
             m3e.icon_button({
                 key = "sr_notif_close_" .. tostring(item.id),
-                glyph = icons.glyph("close"),
-                font = icons.font(),
+                icon = icons.symbol("close"),
                 size = 26,
-                icon_size = 20,
+                icon_size = 16,
                 variant = "standard",
                 on_click = function()
                     on_dismiss(item.id)
@@ -348,10 +347,9 @@ local function start(): (() -> ())?
                         ui.row({ gap = 6, align = "center" }, {
                             m3e.icon_button({
                                 key = "sr_dnd_btn",
-                                glyph = icons.glyph("notifications_off"),
-                                font = icons.font(dnd),
+                                icon = icons.symbol("notifications_off", dnd),
                                 size = 32,
-                                icon_size = 20,
+                                icon_size = 16,
                                 variant = if dnd then "filled" else "tonal",
                                 selected = dnd,
                                 on_click = function()
@@ -360,10 +358,9 @@ local function start(): (() -> ())?
                             }),
                             m3e.icon_button({
                                 key = "sr_clear_btn",
-                                glyph = icons.glyph("delete"),
-                                font = icons.font(),
+                                icon = icons.symbol("delete"),
                                 size = 32,
-                                icon_size = 20,
+                                icon_size = 16,
                                 variant = "tonal",
                                 disabled = #items == 0,
                                 on_click = function()

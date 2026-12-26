@@ -67,10 +67,9 @@ function M.render(opts: RenderOpts): ui.Node
     if not has_query then
         trailing_btn = m3e.icon_button({
             key = "laun_btn_clip",
-            glyph = icons.glyph("content_paste"),
-            font = icons.font(),
+            icon = icons.symbol("content_paste"),
             size = 34,
-            icon_size = 24,
+            icon_size = 19,
             variant = "standard",
             on_click = function()
                 opts.on_set_query(";")
@@ -79,10 +78,9 @@ function M.render(opts: RenderOpts): ui.Node
     else
         trailing_btn = m3e.icon_button({
             key = "laun_btn_clear",
-            glyph = icons.glyph("close"),
-            font = icons.font(),
+            icon = icons.symbol("close"),
             size = 32,
-            icon_size = 22,
+            icon_size = 17,
             variant = "standard",
             on_click = function()
                 opts.on_set_query("")

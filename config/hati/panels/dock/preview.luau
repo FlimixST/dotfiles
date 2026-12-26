@@ -100,10 +100,9 @@ function preview.render_strip(
                 }),
                 m3e.icon_button({
                     key = ckey .. "_close",
-                    glyph = icons.glyph("close"),
-                    font = icons.font(),
+                    icon = icons.symbol("close"),
                     size = 20,
-                    icon_size = 16,
+                    icon_size = 13,
                     variant = "standard",
                     on_click = function()
                         wm.close_window(w.id)

@@ -290,10 +290,9 @@ function header.render(props: HeaderProps): ui.Node
             ui.box({ opacity = alpha }, {
                 m3e.icon_button({
                     key = "ws_search_toggle",
-                    glyph = icons.glyph("search"),
-                    font = icons.font(),
+                    icon = icons.symbol("search"),
                     size = 36,
-                    icon_size = 23,
+                    icon_size = 18,
                     variant = if props.show_toolbar then "tonal" else "standard",
                     selected = props.show_toolbar,
                     on_click = props.on_toggle_toolbar,

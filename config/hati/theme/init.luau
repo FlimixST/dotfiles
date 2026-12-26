@@ -8,6 +8,7 @@ local ui = require("@hati/ui")
 local config = require("../config")
 local paths = require("../lib/paths")
 local store = require("../lib/store")
+local fonts = require("./fonts")
 
 export type RGBA = { number }
 
@@ -94,6 +95,7 @@ local theme_signal = state.computed(function(): m3e.Theme
         motion = tcfg.motion,
         font = config.fonts.main,
         font_emphasized = config.fonts.title,
+        icon_font = fonts.icons,
     }
 
     if wall ~= "" and fs.exists(wall) then

@@ -188,10 +188,9 @@ local function start(): (() -> ())?
                 }),
                 m3e.icon_button({
                     key = "scp_close_btn",
-                    glyph = icons.glyph("close"),
-                    font = icons.font(),
+                    icon = icons.symbol("close"),
                     size = 36,
-                    icon_size = 24,
+                    icon_size = 19,
                     variant = "tonal",
                     on_click = cancel_selection,
                 }),
